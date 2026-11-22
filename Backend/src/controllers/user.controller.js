@@ -1,6 +1,8 @@
 import { User } from "../models/User.model.js";
 import { RefreshToken } from "../models/RefreshToken.model.js";
-import { forbidden, AppError } from "../utils/AppError.js";
+import { Order } from "../models/Order.model.js";
+import { Enrollment } from "../models/Enrollment.model.js";
+import { forbidden, conflict, AppError } from "../utils/AppError.js";
 import { publicUser } from "../utils/serializers.js";
 import { revokeAllSessions } from "../services/session.service.js";
 import { listUsersQuery, objectId } from "../validators/user.validators.js";
@@ -11,7 +13,7 @@ export const listUsers = async (req, res) => {
   const { role, isActive, search, page, limit, sort } = listUsersQuery.parse(req.query);
 
   const filter = {};
-  if (role) filter.role = { $in: role };
+  if (role) filter.roles = { $in: role };
   if (isActive !== undefined) filter.isActive = isActive;
   if (search) {
     const rx = new RegExp(escapeRegex(search), "i");
@@ -48,15 +50,15 @@ export const getUser = async (req, res) => {
 
 export const updateUser = async (req, res) => {
   const user = await loadTarget(req);
-  const { role, isActive, name, phoneNumber } = req.body;
+  const { roles, isActive, name, phoneNumber } = req.body;
   const isSelf = String(user._id) === String(req.user._id);
 
   // Prevents an admin from locking themselves (or the system) out.
-  if (isSelf && (role !== undefined || isActive !== undefined)) {
-    throw forbidden("You cannot change your own role or active status", "CANNOT_MODIFY_SELF");
+  if (isSelf && (roles !== undefined || isActive !== undefined)) {
+    throw forbidden("You cannot change your own roles or active status", "CANNOT_MODIFY_SELF");
   }
 
-  if (role !== undefined) user.role = role;
+  if (roles !== undefined) user.roles = roles;
   if (isActive !== undefined) user.isActive = isActive;
   if (name !== undefined) user.userName = name;
   if (phoneNumber !== undefined) user.phoneNumber = phoneNumber ?? undefined;
@@ -73,6 +75,9 @@ export const deleteUser = async (req, res) => {
   const user = await loadTarget(req);
   if (String(user._id) === String(req.user._id)) {
     throw forbidden("You cannot delete your own account here", "CANNOT_MODIFY_SELF");
+  }
+  if ((await Order.exists({ user: user._id })) || (await Enrollment.exists({ user: user._id }))) {
+    throw conflict("This user has orders or enrollments. Deactivate the account instead.", "USER_HAS_RECORDS");
   }
   await RefreshToken.deleteMany({ user: user._id });
   await user.deleteOne();

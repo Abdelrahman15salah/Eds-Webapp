@@ -1,11 +1,13 @@
 import { Course } from "../models/Course.model.js";
 import { Module } from "../models/Module.model.js";
 import { User } from "../models/User.model.js";
+import { Enrollment } from "../models/Enrollment.model.js";
 import { AppError, badRequest, forbidden } from "../utils/AppError.js";
 import { SLUG_RE } from "../utils/slug.js";
+import { hasRole } from "../utils/roles.js";
 
-export const isAdmin = (user) => user.role === "SuperAdmin";
-export const isStaff = (user) => user.role === "SuperAdmin" || user.role === "Instructor";
+export const isAdmin = (user) => hasRole(user, "SuperAdmin");
+export const isStaff = (user) => hasRole(user, "SuperAdmin", "Instructor");
 
 export const isAssignedToModule = (user, mod) =>
   (mod.instructors ?? []).some((id) => String(id?._id ?? id) === String(user._id));
@@ -19,10 +21,17 @@ export const assertCanManageModule = (user, mod) => {
 // Every id must be an active user with the Instructor role.
 export const assertInstructors = async (ids) => {
   if (!ids?.length) return;
-  const count = await User.countDocuments({ _id: { $in: ids }, role: "Instructor", isActive: true });
+  const count = await User.countDocuments({ _id: { $in: ids }, roles: "Instructor", isActive: true });
   if (count !== ids.length) {
     throw badRequest("All instructors must be active users with the Instructor role", "INVALID_INSTRUCTORS");
   }
+};
+
+// Students see published courses, plus archived ones they already own.
+const studentCanSeeCourse = async (user, course) => {
+  if (course.status === "published") return true;
+  if (course.status !== "archived") return false;
+  return Boolean(await Enrollment.exists({ user: user._id, course: course._id, status: "active" }));
 };
 
 // Returns `base`, or base-2, base-3... until no other course uses it.
@@ -42,7 +51,7 @@ export const loadCourseFor = async (user, idOrSlug) => {
   else if (SLUG_RE.test(idOrSlug)) query = Course.findOne({ slug: idOrSlug });
   else throw badRequest("Invalid course id or slug", "VALIDATION_ERROR");
   const course = await query.populate("instructors", "userName");
-  if (!course || (!isStaff(user) && course.status !== "published")) {
+  if (!course || !(isStaff(user) || (await studentCanSeeCourse(user, course)))) {
     throw new AppError(404, "COURSE_NOT_FOUND", "Course not found");
   }
   return course;
@@ -53,7 +62,7 @@ export const loadModuleFor = async (user, id) => {
   if (!mod) throw new AppError(404, "MODULE_NOT_FOUND", "Module not found");
   if (!isStaff(user)) {
     const course = await Course.findById(mod.course).select("status");
-    if (mod.status !== "published" || course?.status !== "published") {
+    if (mod.status !== "published" || !course || !(await studentCanSeeCourse(user, course))) {
       throw new AppError(404, "MODULE_NOT_FOUND", "Module not found");
     }
   }

@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { objectId } from "./user.validators.js";
 import { SLUG_RE } from "../utils/slug.js";
+import { CURRENCIES } from "../utils/currency.js";
 
-// Integer piasters: 100 = 1 EGP.
+const currency = z.enum(CURRENCIES);
+
+// Integer minor units (piasters / cents): 100 = 1 EGP or 1 USD.
 const price = z
   .number({ error: "Price must be a number (piasters)" })
   .int("Price must be an integer number of piasters")
@@ -25,6 +28,7 @@ export const createCourseSchema = z.object({
   slug: slug.optional(),
   description: description.optional(),
   category: z.string().trim().min(1).max(60).optional(),
+  currency: currency.optional(),
   price,
   instructors: idList.optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
@@ -36,6 +40,7 @@ export const updateCourseSchema = z
     slug: slug.optional(),
     description: description.optional(),
     category: z.string().trim().min(1).max(60).nullable().optional(),
+    currency: currency.optional(),
     price: price.optional(),
     status: z.enum(["draft", "published", "archived"]).optional(),
   })

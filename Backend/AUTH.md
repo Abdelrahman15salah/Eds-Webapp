@@ -43,7 +43,7 @@ See `.env.example`. Required: `MONGODB_URI`, `ACCESS_TOKEN_SECRET`, `REFRESH_TOK
 # Register
 curl -X POST localhost:5000/auth/register -H 'Content-Type: application/json' \
   -d '{"name":"Ada Lovelace","email":"ada@example.com","password":"Sup3rSecret"}'
-# 201 {"success":true,"data":{"user":{"id":"…","name":"Ada Lovelace","email":"ada@example.com","role":"Student","authProviders":["local"],"emailVerified":false,"createdAt":"…"}}}
+# 201 {"success":true,"data":{"user":{"id":"…","name":"Ada Lovelace","email":"ada@example.com","roles":["Student"],"authProviders":["local"],"emailVerified":false,"createdAt":"…"}}}
 # 409 {"success":false,"error":{"code":"EMAIL_TAKEN","message":"An account with this email already exists"}}
 # 400 {"success":false,"error":{"code":"VALIDATION_ERROR","message":"Invalid input","details":[{"field":"password","message":"Password must be at least 8 characters"}]}}
 

@@ -8,7 +8,7 @@ body:
   type: json
   content: |-
     {
-      "role": "Instructor"
+      "roles": ["Instructor"]
     }
 scripts:
   - type: afterResponse

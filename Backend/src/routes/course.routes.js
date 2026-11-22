@@ -10,6 +10,7 @@ import {
   setInstructorsSchema,
   updateCourseSchema,
 } from "../validators/course.validators.js";
+import { uploadRequestSchema } from "../validators/material.validators.js";
 
 const router = Router();
 const admin = requireRole("SuperAdmin");
@@ -26,6 +27,9 @@ router.post("/", admin, validateBody(createCourseSchema), courses.createCourse);
 router.patch("/:id", admin, validateBody(updateCourseSchema), courses.updateCourse);
 router.post("/:id/archive", admin, courses.archiveCourse);
 router.post("/:id/restore", admin, courses.restoreCourse);
+router.post("/:id/thumbnail", admin, validateBody(uploadRequestSchema), courses.requestThumbnailUpload);
+router.post("/:id/thumbnail/complete", admin, courses.completeThumbnailUpload);
+router.delete("/:id/thumbnail", admin, courses.removeThumbnail);
 router.put("/:id/instructors", admin, validateBody(setInstructorsSchema), courses.setCourseInstructors);
 router.post("/:id/modules", admin, validateBody(createModuleSchema), modules.createModule);
 router.put("/:id/modules/order", admin, validateBody(reorderModulesSchema), modules.reorderModules);

@@ -18,6 +18,7 @@ const base = () => ({
   domain: config.cookies.domain,
 });
 
+// Returns the new CSRF token so API clients can also read it from the JSON body.
 export const setAuthCookies = (res, { accessToken, refreshToken }) => {
   const csrf = randomToken(24);
   res.cookie(COOKIE.access, accessToken, {
@@ -40,6 +41,7 @@ export const setAuthCookies = (res, { accessToken, refreshToken }) => {
     path: "/",
     maxAge: config.jwt.refreshTtlSeconds * 1000,
   });
+  return csrf;
 };
 
 export const clearAuthCookies = (res) => {

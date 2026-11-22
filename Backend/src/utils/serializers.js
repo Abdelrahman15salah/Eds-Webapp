@@ -3,7 +3,7 @@ export const publicUser = (u) => ({
   id: String(u._id),
   name: u.userName,
   email: u.email,
-  role: u.role,
+  roles: u.roles,
   phoneNumber: u.phoneNumber ?? null,
   isActive: u.isActive,
   authProviders: u.authProviders,

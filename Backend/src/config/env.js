@@ -85,6 +85,52 @@ export const config = {
       return (Number(process.env.LOGIN_RATE_LIMIT_WINDOW_MIN) || 15) * 60 * 1000;
     },
   },
+  // File storage (Cloudflare R2) and video hosting (Bunny Stream).
+  // Both default to in-memory fakes so development and tests need no accounts.
+  storage: {
+    get driver() {
+      const d = process.env.STORAGE_DRIVER || "fake";
+      if (d === "fake" && config.isProd) throw new Error("STORAGE_DRIVER must be r2 in production");
+      return d;
+    },
+    get accountId() {
+      return required("R2_ACCOUNT_ID");
+    },
+    get accessKeyId() {
+      return required("R2_ACCESS_KEY_ID");
+    },
+    get secretAccessKey() {
+      return required("R2_SECRET_ACCESS_KEY");
+    },
+    get bucket() {
+      return required("R2_BUCKET");
+    },
+    get uploadUrlTtlSeconds() {
+      return Number(process.env.UPLOAD_URL_TTL_SECONDS) || 15 * 60;
+    },
+    get downloadUrlTtlSeconds() {
+      return Number(process.env.DOWNLOAD_URL_TTL_SECONDS) || 5 * 60;
+    },
+  },
+  video: {
+    get driver() {
+      const d = process.env.VIDEO_DRIVER || "fake";
+      if (d === "fake" && config.isProd) throw new Error("VIDEO_DRIVER must be bunny in production");
+      return d;
+    },
+    get libraryId() {
+      return required("BUNNY_LIBRARY_ID");
+    },
+    get apiKey() {
+      return required("BUNNY_API_KEY");
+    },
+    get tokenKey() {
+      return required("BUNNY_TOKEN_KEY");
+    },
+    get playbackTtlSeconds() {
+      return Number(process.env.VIDEO_PLAYBACK_TTL_SECONDS) || 2 * 60 * 60;
+    },
+  },
   get trustProxy() {
     return process.env.TRUST_PROXY || false;
   },

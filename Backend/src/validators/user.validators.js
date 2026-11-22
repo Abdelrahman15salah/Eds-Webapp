@@ -1,8 +1,9 @@
 import { z } from "zod";
 
-export const ROLES = ["Student", "Instructor", "SuperAdmin", "Lab"];
+import { ROLES } from "../utils/roles.js";
+export { ROLES };
 
-// ?role=Student or ?role=Student,Instructor
+// ?role=Student or ?role=Student,Instructor (users holding ANY of the listed roles)
 const roles = z
   .string()
   .transform((v) =>
@@ -31,10 +32,14 @@ import { name, phoneNumber } from "./auth.validators.js";
 
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
 
-// Admin update: role, activation and profile fields.
+// Admin update: roles (replaces the whole list), activation and profile fields.
 export const adminUpdateUserSchema = z
   .object({
-    role: z.enum(ROLES).optional(),
+    roles: z
+      .array(z.enum(ROLES))
+      .min(1, "A user needs at least one role")
+      .refine((a) => new Set(a).size === a.length, "Duplicate roles")
+      .optional(),
     isActive: z.boolean().optional(),
     name: name.optional(),
     phoneNumber: phoneNumber.nullable().optional(),

@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/modules/{{moduleId}}/materials"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Lecture notes",
+      "kind": "file",
+      "fileName": "notes.pdf",
+      "mimeType": "application/pdf",
+      "size": 120000
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      const d = pm.response.json().data;
+      pm.environment.set('materialId', d.material.id);
+      pm.environment.set('uploadUrl', d.upload.url);
+    language: text/javascript
+order: 1000

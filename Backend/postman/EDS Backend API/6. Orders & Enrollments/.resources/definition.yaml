@@ -1,0 +1,3 @@
+$kind: collection
+description: "Flow: (SuperAdmin) set discount tiers -> (Student) quote and create an order using {{courseId}}/{{moduleId}} -> (SuperAdmin) pay the order -> (Student) check My enrollments. Student requests need a Student login; 'admin' requests need SuperAdmin. Set {{studentId}} to a Student user id. Prices are minor units; an order has one currency."
+order: 7000

@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/materials/{{materialId}}/upload-url"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.environment.set('uploadUrl', pm.response.json().data.upload.url || '');
+    language: text/javascript
+order: 3000

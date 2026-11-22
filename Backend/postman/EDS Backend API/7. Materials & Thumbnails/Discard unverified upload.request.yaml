@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/materials/{{materialId}}"
+method: DELETE
+order: 14000

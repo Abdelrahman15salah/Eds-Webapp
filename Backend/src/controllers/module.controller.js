@@ -28,6 +28,7 @@ export const createModule = async (req, res) => {
   const mod = await Module.create({
     ...req.body,
     course: course._id,
+    currency: course.currency,
     order: (last?.order ?? 0) + 1,
   });
   await recordAudit(req, {

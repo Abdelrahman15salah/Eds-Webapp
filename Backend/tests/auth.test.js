@@ -50,7 +50,7 @@ describe("registration", () => {
     expect(res.body.data.user).toMatchObject({
       name: "Test User",
       email: "test@example.com",
-      role: "Student",
+      roles: ["Student"],
     });
     expect(JSON.stringify(res.body)).not.toMatch(/password|Passw0rd/i);
     const stored = await User.findOne({ email: "test@example.com" }).select("+password");
@@ -82,9 +82,9 @@ describe("registration", () => {
   it("ignores privilege-escalation fields like role", async () => {
     const res = await request(app)
       .post("/auth/register")
-      .send({ ...validUser(), role: "SuperAdmin" });
+      .send({ ...validUser(), roles: ["SuperAdmin"] });
     expect(res.status).toBe(201);
-    expect(res.body.data.user.role).toBe("Student");
+    expect(res.body.data.user.roles).toEqual(["Student"]);
   });
 
   it("returns 400 on malformed JSON", async () => {
@@ -108,6 +108,18 @@ describe("login", () => {
     expect(rawCookie(res, "refresh_token")).toMatch(/HttpOnly/i);
     expect(rawCookie(res, "refresh_token")).toMatch(/Path=\/auth/);
     expect(rawCookie(res, "csrf_token")).not.toMatch(/HttpOnly/i);
+  });
+
+  it("returns the same csrfToken in the body as in the csrf cookie (login and refresh)", async () => {
+    await register();
+    const res = await login();
+    expect(res.body.data.csrfToken).toBeTruthy();
+    expect(res.body.data.csrfToken).toBe(cookieValue(res, "csrf_token"));
+    const jar = { refresh_token: cookieValue(res, "refresh_token"), csrf_token: cookieValue(res, "csrf_token") };
+    const again = await withCookies(request(app).post("/auth/refresh"), jar);
+    expect(again.status).toBe(200);
+    expect(again.body.data.csrfToken).toBe(cookieValue(again, "csrf_token"));
+    expect(again.body.data.csrfToken).not.toBe(res.body.data.csrfToken);
   });
 
   it("stores only a hash of the refresh token", async () => {

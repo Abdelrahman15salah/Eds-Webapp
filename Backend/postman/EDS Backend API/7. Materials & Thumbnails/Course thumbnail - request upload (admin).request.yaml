@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/courses/{{courseId}}/thumbnail"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fileName": "cover.png",
+      "mimeType": "image/png",
+      "size": 80000
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 15000

@@ -1,4 +1,7 @@
 import mongoose from "mongoose";
+import { CURRENCIES, DEFAULT_CURRENCY } from "../utils/currency.js";
+
+const thumbSchema = new mongoose.Schema({ key: String, ext: String, mimeType: String, size: Number }, { _id: false });
 
 // All money is stored as integer piasters (100 = 1 EGP). Never floats.
 const courseSchema = new mongoose.Schema(
@@ -14,6 +17,8 @@ const courseSchema = new mongoose.Schema(
     slug: { type: String, trim: true, lowercase: true, maxlength: 90 },
     description: { type: String, trim: true, maxlength: 5000, default: "" },
     category: { type: String, trim: true, maxlength: 60 },
+    // All modules of a course share the course currency.
+    currency: { type: String, enum: CURRENCIES, default: DEFAULT_CURRENCY, required: true },
     // Fixed discounted price for enrolling in the whole course (all modules).
     price: {
       type: Number,
@@ -21,6 +26,9 @@ const courseSchema = new mongoose.Schema(
       min: [0, "Price cannot be negative"],
       validate: { validator: Number.isInteger, message: "Price must be an integer (piasters)" },
     },
+    // Cover image in private storage. A new upload waits in thumbnailPending until verified.
+    thumbnail: { type: thumbSchema, default: undefined },
+    thumbnailPending: { type: thumbSchema, default: undefined },
     instructors: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     status: { type: String, enum: ["draft", "published", "archived"], default: "draft" },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

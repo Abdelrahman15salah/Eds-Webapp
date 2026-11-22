@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/settings/discount-tiers"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tiers": [
+        {
+          "minModules": 2,
+          "percent": 10
+        },
+        {
+          "minModules": 4,
+          "percent": 20
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 2000

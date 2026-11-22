@@ -4,8 +4,15 @@ import { escapeRegex } from "../utils/regex.js";
 import { publicCourse } from "../utils/catalog.serializers.js";
 import { assertInstructors, isStaff, loadCourseFor, uniqueSlug } from "../services/catalog.service.js";
 import { COURSE_AUDIT_FIELDS, auditChange, recordAudit, snapshot } from "../services/audit.service.js";
-import { conflict } from "../utils/AppError.js";
+import { AppError, conflict } from "../utils/AppError.js";
+import { Order } from "../models/Order.model.js";
+import { Enrollment } from "../models/Enrollment.model.js";
+import { getCourseAccess } from "../services/enrollment.service.js";
 import { slugify } from "../utils/slug.js";
+import { resolveUpload, signatureMatches } from "../utils/fileTypes.js";
+import { getStorage } from "../services/storage/index.js";
+import { newKey } from "../services/material.service.js";
+import { thumbnailUrl, uploadTtl } from "../services/thumbnail.service.js";
 import { listCoursesQuery } from "../validators/course.validators.js";
 
 const sortSpec = (sort) =>
@@ -36,7 +43,7 @@ export const listCourses = async (req, res) => {
   res.json({
     success: true,
     data: {
-      courses: courses.map((c) => publicCourse(c)),
+      courses: await Promise.all(courses.map(async (c) => ({ ...publicCourse(c), thumbnailUrl: await thumbnailUrl(c) }))),
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     },
   });
@@ -66,7 +73,9 @@ export const getCourse = async (req, res) => {
   const modFilter = { course: course._id };
   if (!isStaff(req.user)) modFilter.status = "published";
   const modules = await Module.find(modFilter).sort({ order: 1 }).populate("instructors", "userName");
-  res.json({ success: true, data: { course: publicCourse(course, modules) } });
+  // Students also learn what they already own in this course.
+  const access = isStaff(req.user) ? undefined : await getCourseAccess(req.user._id, course._id);
+  res.json({ success: true, data: { course: { ...publicCourse(course, modules), thumbnailUrl: await thumbnailUrl(course) }, ...(access ? { access } : {}) } });
 };
 
 export const updateCourse = async (req, res) => {
@@ -76,9 +85,16 @@ export const updateCourse = async (req, res) => {
   if (rest.slug && rest.slug !== course.slug && (await Course.exists({ slug: rest.slug, _id: { $ne: course._id } }))) {
     throw conflict("Slug already in use", "SLUG_TAKEN");
   }
+  const currencyChanged = rest.currency !== undefined && rest.currency !== course.currency;
+  if (currencyChanged) {
+    const hasSales = (await Order.exists({ "items.course": course._id })) || (await Enrollment.exists({ course: course._id }));
+    if (hasSales) throw conflict("Currency cannot change once the course has orders or enrollments", "COURSE_HAS_SALES");
+  }
   Object.assign(course, rest);
   if (category !== undefined) course.category = category ?? undefined;
   await course.save();
+  // Modules always follow the course currency.
+  if (currencyChanged) await Module.updateMany({ course: course._id }, { currency: course.currency });
   await auditChange(req, { action: "course.update", entityType: "course", doc: course, before, fields: COURSE_AUDIT_FIELDS });
   res.json({ success: true, data: { course: publicCourse(course) } });
 };
@@ -109,3 +125,52 @@ const setStatus = (action, from, to, errCode, errMsg) => async (req, res) => {
 export const archiveCourse = setStatus("course.archive", (s) => s !== "archived", "archived", "ALREADY_ARCHIVED", "Course is already archived");
 // Restored courses return as drafts so they must be re-published deliberately.
 export const restoreCourse = setStatus("course.restore", (s) => s === "archived", "draft", "NOT_ARCHIVED", "Course is not archived");
+
+// ---- Thumbnail (SuperAdmin). Direct browser upload to private storage, verified before it goes live. ----
+
+export const requestThumbnailUpload = async (req, res) => {
+  const course = await loadCourseFor(req.user, req.params.id);
+  const { fileName, mimeType, size } = req.body;
+  const spec = resolveUpload({ kind: "thumbnail", fileName, mimeType, size });
+  const storage = getStorage();
+  if (course.thumbnailPending?.key) await storage.remove(course.thumbnailPending.key).catch(() => {});
+  course.thumbnailPending = { key: newKey(`thumbnails/${course._id}`, spec.ext), ext: spec.ext, mimeType: spec.mime, size };
+  await course.save();
+  const upload = await storage.createUploadUrl({ key: course.thumbnailPending.key, contentType: spec.mime, size, expiresIn: uploadTtl() });
+  res.json({ success: true, data: { upload: { ...upload, expiresAt: new Date(Date.now() + uploadTtl() * 1000) } } });
+};
+
+export const completeThumbnailUpload = async (req, res) => {
+  const course = await loadCourseFor(req.user, req.params.id);
+  const pending = course.thumbnailPending;
+  if (!pending?.key) throw conflict("No thumbnail upload is waiting. Request an upload first", "NO_PENDING_UPLOAD");
+  const storage = getStorage();
+  const head = await storage.head(pending.key);
+  if (!head) throw new AppError(409, "UPLOAD_NOT_FOUND", "No upload was received yet");
+  const reject = async (code, msg) => {
+    await storage.remove(pending.key);
+    course.thumbnailPending = undefined;
+    await course.save();
+    throw new AppError(422, code, msg);
+  };
+  if (head.size !== pending.size) return reject("UPLOAD_SIZE_MISMATCH", "The uploaded file size differs from the declared size");
+  if (!signatureMatches(pending.ext, head.firstBytes)) return reject("FILE_TYPE_MISMATCH", `The file content does not look like a .${pending.ext} file`);
+
+  const old = course.thumbnail?.key;
+  course.thumbnail = { key: pending.key, ext: pending.ext, mimeType: pending.mimeType, size: pending.size };
+  course.thumbnailPending = undefined;
+  await course.save();
+  if (old) await storage.remove(old).catch(() => {});
+  await recordAudit(req, { action: "course.thumbnail", entityType: "course", entityId: course._id, meta: { set: true } });
+  res.json({ success: true, data: { course: { ...publicCourse(course), thumbnailUrl: await thumbnailUrl(course) } } });
+};
+
+export const removeThumbnail = async (req, res) => {
+  const course = await loadCourseFor(req.user, req.params.id);
+  if (!course.thumbnail?.key) throw new AppError(404, "NO_THUMBNAIL", "This course has no thumbnail");
+  await getStorage().remove(course.thumbnail.key).catch(() => {});
+  course.thumbnail = undefined;
+  await course.save();
+  await recordAudit(req, { action: "course.thumbnail", entityType: "course", entityId: course._id, meta: { set: false } });
+  res.json({ success: true, data: { course: { ...publicCourse(course), thumbnailUrl: null } } });
+};

@@ -1,9 +1,19 @@
 $kind: collection
-description: "Cookie-based auth: Postman's cookie jar stores access/refresh/csrf cookies automatically after Login. The collection pre-request script adds the X-CSRF-Token header for you. Run requests in folder order."
+description: "Cookie-based auth: Postman's cookie jar stores access/refresh/csrf cookies automatically after Login. A collection script adds the X-CSRF-Token header to every request (from the cookie, or from the csrfToken saved at login). Run requests in folder order."
 scripts:
   - type: http:beforeRequest
     code: |-
       // Double-submit CSRF: echo the csrf_token cookie in the X-CSRF-Token header.
-      const csrf = pm.cookies.get('csrf_token');
+      // The cookie is the source of truth; the saved login token is a fallback if the jar read fails.
+      const csrf = pm.cookies.get('csrf_token') || pm.environment.get('csrfToken');
       if (csrf) pm.request.headers.upsert({ key: 'X-CSRF-Token', value: csrf });
+      else console.warn('No CSRF token yet: run Login first.');
+    language: text/javascript
+  - type: http:afterResponse
+    code: |-
+      // Login, refresh and change-password return a fresh csrfToken: remember it.
+      try {
+        const t = pm.response.json()?.data?.csrfToken;
+        if (t) pm.environment.set('csrfToken', t);
+      } catch (e) { /* not JSON */ }
     language: text/javascript

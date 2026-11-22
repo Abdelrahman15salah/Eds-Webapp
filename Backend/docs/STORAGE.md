@@ -1,0 +1,101 @@
+# Files and videos (Stage 3)
+
+Course materials use two services. Both default to in-memory fakes, so development and tests need no accounts.
+
+| What | Service | Setting |
+|---|---|---|
+| Documents, images, course thumbnails | Cloudflare R2 (private bucket) | `STORAGE_DRIVER=r2` |
+| Videos | Bunny Stream | `VIDEO_DRIVER=bunny` |
+
+The server refuses to start in production with the fake drivers.
+
+## How an upload works
+
+The server never handles the file bytes. The browser uploads straight to the storage service with a short-lived link.
+
+1. `POST /modules/:id/materials` with the title, `kind` (`file` or `video`), `fileName`, `mimeType` and `size`.
+   The server checks the type whitelist and size, creates the material as `pending`, and returns an `upload` object.
+2. Files: the browser sends `PUT` to `upload.url` with the headers in `upload.headers` and the file as the body.
+   Videos: the browser uploads to `upload.endpoint` with the TUS protocol and the headers in `upload.headers`.
+3. `POST /materials/:id/complete` makes the server check the upload. Files must have the declared size and the right first bytes for their type (a web page renamed to `.pdf` is rejected and deleted). Videos must exist on the host.
+4. `PATCH /materials/:id` with `{ "status": "published" }` makes it visible to students. Only verified uploads can be published.
+5. Students call `GET /materials/:id/access`. For view-only materials they get page images (PDF), an inline link (image) or a player link (video); for materials with `allowDownload` they get a download link that expires in 5 minutes. See the view-only section below.
+
+If a link expires or an upload fails, `POST /materials/:id/upload-url` issues a new one.
+
+## View-only mode (protecting materials from download)
+
+Every material is **view-only for students by default**.
+
+- **Videos:** students get only a signed player link, never the video file. Playback uses Bunny token authentication.
+- **PDFs:** when a PDF is verified, the server turns each page into an image in the background (up to 300 pages). Students receive only those page images through `GET /materials/:id/pages`, in groups of up to 50. They never receive the PDF file or a download link.
+- **Images:** students get an inline link, with no download button offered.
+- **Watermark:** every student response includes `watermark.text` (their name and email). The frontend must draw it faintly over each page, image and video. This is what makes a leaked copy traceable.
+- **Allow download:** an instructor or SuperAdmin can set `allowDownload: true` on a document or image, for example for a handout. Students then get a normal download link. Videos can never be downloadable.
+- **Word, PowerPoint, Excel and text files** cannot be shown without downloading, so they must be created with `allowDownload: true`. To keep slides view-only, export them to PDF first.
+- **Staff** (SuperAdmin and the assigned instructor) can always download the original and see no watermark.
+- **Rate limit:** one signed-in user can make at most 300 access/page requests per 10 minutes (`MATERIAL_VIEW_RATE_LIMIT_MAX`), which slows anyone trying to scrape a whole course.
+
+What this cannot stop: screenshots, phone photos of the screen, and screen recording. A determined person can also read the page images from the browser's network tab, and the frontend watermark can be removed by someone who edits the page. Burning the watermark into the images on the server would be harder to remove, but it costs more CPU and bandwidth, so it is not built yet.
+
+If a PDF cannot be converted (damaged, password-protected, or over 300 pages), its view status becomes `failed`, students see `VIEW_FAILED`, and the instructor can re-upload it or call `complete` again to retry.
+
+## Limits and allowed types
+
+| | Limit | Allowed |
+|---|---|---|
+| Documents and images | 50 MB | pdf, doc, docx, ppt, pptx, xls, xlsx, txt, png, jpg, jpeg, webp, gif |
+| Videos | 500 MB | mp4, m4v, mov, webm, mkv |
+| Course thumbnails | 5 MB | png, jpg, jpeg, webp, gif |
+
+SVG, HTML, scripts and archives are not allowed. The list lives in `src/utils/fileTypes.js`. For materials with `allowDownload`, only PDFs and images may open inside the browser; every other type downloads.
+
+## Who can do what
+
+- **SuperAdmin:** everything, in every module.
+- **Instructor assigned to the module:** add, edit, publish, archive, reorder, and read all materials of that module, including drafts.
+- **Other instructors:** no access to that module's materials.
+- **Student:** published and verified materials of modules they own (a single-module purchase, or a full course, or a grant). Revoking an enrollment removes access.
+
+Materials are archived, never deleted. Only an unverified upload can be discarded (`DELETE /materials/:id`).
+
+## Setting up Cloudflare R2
+
+1. Create an R2 bucket. Keep it **private** (no public access, no custom public domain).
+2. Create an API token with Object Read and Write on that bucket only. Note the account id, access key id and secret.
+3. Add a CORS policy to the bucket so browsers can upload and download from your site:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://your-frontend.example", "http://localhost:3000"],
+    "AllowedMethods": ["GET", "PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+4. Set in `.env`: `STORAGE_DRIVER=r2`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
+
+## Setting up Bunny Stream
+
+1. Create a Video Library. Note its **Library ID** and **API key**.
+2. In the library security settings turn on **Token Authentication** and note the token key. Turn off MP4 fallback and original-file downloads, and restrict allowed referrers to your site.
+3. Set in `.env`: `VIDEO_DRIVER=bunny`, `BUNNY_LIBRARY_ID`, `BUNNY_API_KEY`, `BUNNY_TOKEN_KEY`.
+
+Playback links are signed per request and expire, so a copied link stops working. No web service can fully stop someone from screen-recording a video they are allowed to watch.
+
+## Not verified against real accounts
+
+The R2 and Bunny drivers were written from their public documentation and tested only through the fake drivers. Before launch, run one real upload, one download and one video playback in a test bucket and library, and check the Bunny status codes and signature format against the current Bunny documentation (`src/services/video/bunny.driver.js`).
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `UPLOAD_URL_TTL_SECONDS` | 900 | how long an upload link works |
+| `DOWNLOAD_URL_TTL_SECONDS` | 300 | how long a download link works |
+| `VIDEO_PLAYBACK_TTL_SECONDS` | 7200 | how long a playback link works |
+| `MATERIAL_VIEW_RATE_LIMIT_MAX` | 300 | access/page requests per user per 10 minutes |

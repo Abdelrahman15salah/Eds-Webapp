@@ -46,8 +46,8 @@ export const login = async (req, res) => {
   }
 
   const tokens = await issueSession(user, req);
-  setAuthCookies(res, tokens);
-  res.json({ success: true, data: { user: publicUser(user) } });
+  const csrfToken = setAuthCookies(res, tokens);
+  res.json({ success: true, data: { user: publicUser(user), csrfToken } });
 };
 
 export const refresh = async (req, res) => {
@@ -55,8 +55,8 @@ export const refresh = async (req, res) => {
   if (!raw) throw unauthorized("Refresh token missing", "TOKEN_MISSING");
   try {
     const { user, ...tokens } = await rotateSession(raw, req);
-    setAuthCookies(res, tokens);
-    res.json({ success: true, data: { user: publicUser(user) } });
+    const csrfToken = setAuthCookies(res, tokens);
+    res.json({ success: true, data: { user: publicUser(user), csrfToken } });
   } catch (err) {
     if (err instanceof AppError) clearAuthCookies(res);
     throw err;
@@ -96,8 +96,8 @@ export const changePassword = async (req, res) => {
   await user.save();
 
   const fresh = await revokeAllSessions(user._id);
-  setAuthCookies(res, await issueSession(fresh, req));
-  res.json({ success: true, data: { message: "Password changed. Other sessions were signed out." } });
+  const csrfToken = setAuthCookies(res, await issueSession(fresh, req));
+  res.json({ success: true, data: { message: "Password changed. Other sessions were signed out.", csrfToken } });
 };
 
 // Signs the user out of every device, including this one.
@@ -202,12 +202,12 @@ export const googleCallback = async (req, res, next) => {
     const user = await findOrCreateGoogleUser(identity);
     if (!user.isActive) throw unauthorized("Account disabled", "INVALID_CREDENTIALS");
 
-    setAuthCookies(res, await issueSession(user, req));
+    const csrfToken = setAuthCookies(res, await issueSession(user, req));
 
     if (config.frontendUrl) {
       return res.redirect(302, config.frontendUrl + (process.env.FRONTEND_SUCCESS_PATH || "/"));
     }
-    return res.json({ success: true, data: { user: publicUser(user) } });
+    return res.json({ success: true, data: { user: publicUser(user), csrfToken } });
   } catch (err) {
     if (config.frontendUrl && err instanceof AppError) {
       clearTx(res);

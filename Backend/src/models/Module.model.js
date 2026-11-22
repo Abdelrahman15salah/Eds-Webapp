@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CURRENCIES, DEFAULT_CURRENCY } from "../utils/currency.js";
 
 const moduleSchema = new mongoose.Schema(
   {
@@ -11,7 +12,9 @@ const moduleSchema = new mongoose.Schema(
       maxlength: [120, "Title cannot exceed 120 characters"],
     },
     description: { type: String, trim: true, maxlength: 5000, default: "" },
-    // Integer piasters (100 = 1 EGP).
+    // Always equals the course currency (set by the server, never by the client).
+    currency: { type: String, enum: CURRENCIES, default: DEFAULT_CURRENCY, required: true },
+    // Integer minor units (100 = 1 EGP or 1 USD).
     price: {
       type: Number,
       required: [true, "Price is required"],

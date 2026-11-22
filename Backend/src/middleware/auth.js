@@ -2,6 +2,7 @@ import { User } from "../models/User.model.js";
 import { COOKIE, safeEqual } from "../utils/cookies.js";
 import { forbidden, unauthorized } from "../utils/AppError.js";
 import { verifyAccessToken } from "../utils/tokens.js";
+import { hasRole } from "../utils/roles.js";
 
 const extractAccessToken = (req) => {
   if (req.cookies?.[COOKIE.access]) return req.cookies[COOKIE.access];
@@ -28,7 +29,7 @@ export const authenticate = async (req, res, next) => {
 export const requireRole =
   (...roles) =>
   (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) throw forbidden();
+    if (!req.user || !hasRole(req.user, ...roles)) throw forbidden();
     next();
   };
 

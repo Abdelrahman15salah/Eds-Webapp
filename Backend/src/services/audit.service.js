@@ -1,7 +1,7 @@
 import { AuditLog } from "../models/AuditLog.model.js";
 
-export const COURSE_AUDIT_FIELDS = ["title", "description", "category", "price", "status", "slug", "instructors"];
-export const MODULE_AUDIT_FIELDS = ["title", "description", "price", "isRequired", "status", "instructors", "order"];
+export const COURSE_AUDIT_FIELDS = ["title", "description", "category", "price", "currency", "status", "slug", "instructors"];
+export const MODULE_AUDIT_FIELDS = ["title", "description", "price", "currency", "isRequired", "status", "instructors", "order"];
 
 const norm = (v) => {
   if (Array.isArray(v)) return v.map((x) => String(x?._id ?? x));
@@ -20,7 +20,7 @@ export const diff = (before, after) =>
 export const recordAudit = (req, { action, entityType, entityId, changes = [], meta }) =>
   AuditLog.create({
     actor: req.user._id,
-    actorRole: req.user.role,
+    actorRoles: req.user.roles,
     action,
     entityType,
     entityId,

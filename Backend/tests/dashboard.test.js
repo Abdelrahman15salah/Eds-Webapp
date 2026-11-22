@@ -14,7 +14,7 @@ afterAll(stopDb);
 let tok = {};
 beforeEach(async () => {
   await clearDb();
-  const mk = (userName, email, role) => User.create({ userName, email, role, password: "Passw0rdOk" });
+  const mk = (userName, email, role) => User.create({ userName, email, roles: [role], password: "Passw0rdOk" });
   const [admin, ivy, sara] = await Promise.all([
     mk("Admin", "admin@example.com", "SuperAdmin"),
     mk("Ivy", "ivy@example.com", "Instructor"),
@@ -86,7 +86,7 @@ describe("admin dashboard", () => {
     expect(d.server).toMatchObject({ status: "ok", database: { state: "connected" } });
     expect(d.server.uptimeSeconds).toBeGreaterThanOrEqual(0);
     expect(d.server.memory.rssMB).toBeGreaterThan(0);
-    expect(d.users).toMatchObject({ total: 3, active: 3, byRole: { Student: 1, Instructor: 1, SuperAdmin: 1, Lab: 0 } });
+    expect(d.users).toMatchObject({ total: 3, active: 3, byRole: { Student: 1, Instructor: 1, SuperAdmin: 1, LabStaff: 0 } });
     expect(d.users.signupsPerDay).toHaveLength(30);
     expect(d.users.signupsPerDay.at(-1).count).toBe(3);
     expect(d.catalog.courses).toMatchObject({ total: 2, published: 1, draft: 1, archived: 0 });

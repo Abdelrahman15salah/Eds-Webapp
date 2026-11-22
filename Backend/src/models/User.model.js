@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { ROLES } from "../utils/roles.js";
 
 export const BCRYPT_ROUNDS = process.env.NODE_ENV === "test" ? 4 : 12;
 const userSchema = new mongoose.Schema(
@@ -31,13 +32,14 @@ const userSchema = new mongoose.Schema(
       minlength: [8, "Password must be at least 8 characters"],
       select: false, // Excluded from query results by default
     },
-    role: {
-      type: String,
-      enum: {
-        values: ["Student", "Instructor", "SuperAdmin", "Lab"],
-        message: "{VALUE} is not a supported role",
-      },
-      default: "Student",
+    // One or more roles. Every account starts as a Student.
+    roles: {
+      type: [{ type: String, enum: { values: ROLES, message: "{VALUE} is not a supported role" } }],
+      default: ["Student"],
+      validate: [
+        { validator: (v) => v.length >= 1, message: "A user needs at least one role" },
+        { validator: (v) => new Set(v).size === v.length, message: "Duplicate roles" },
+      ],
     },
     phoneNumber: {
       type: String,

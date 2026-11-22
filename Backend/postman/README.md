@@ -10,7 +10,7 @@ Import both files (Postman → Import), then select the **EDS Backend - Local** 
 2. `.env` needs `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` (see `.env.example`).
 
 ## How auth works in Postman
-Login stores the `access_token`, `refresh_token` and `csrf_token` cookies in Postman's cookie jar; they are sent automatically. A collection-level pre-request script copies the `csrf_token` cookie into the `X-CSRF-Token` header (needed for refresh, logout, change-password, `PATCH /auth/me` and all `/users` writes). No manual token handling.
+Login stores the `access_token`, `refresh_token` and `csrf_token` cookies in Postman's cookie jar; they are sent automatically. A collection-level script copies the `csrf_token` cookie into the `X-CSRF-Token` header (falling back to the `csrfToken` environment variable that Login/Refresh/Change-password save from their response) (needed for refresh, logout, change-password, `PATCH /auth/me` and all `/users` writes). No manual token handling.
 
 ## Suggested order
 1. **1. Auth**: Register → Login → Me → Update me → Refresh → Change password → Logout.

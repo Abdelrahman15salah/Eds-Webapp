@@ -3,7 +3,7 @@ import { AuditLog } from "../models/AuditLog.model.js";
 import { objectId } from "../validators/user.validators.js";
 
 const listAuditQuery = z.object({
-  entityType: z.enum(["course", "module"]).optional(),
+  entityType: z.enum(["course", "module", "order", "enrollment", "setting", "material"]).optional(),
   entityId: objectId.optional(),
   actor: objectId.optional(),
   action: z.string().trim().min(1).max(60).optional(),
@@ -29,7 +29,7 @@ export const listAuditLogs = async (req, res) => {
         action: l.action,
         entityType: l.entityType,
         entityId: String(l.entityId),
-        actor: { id: String(l.actor?._id ?? l.actor), name: l.actor?.userName ?? null, role: l.actorRole },
+        actor: { id: String(l.actor?._id ?? l.actor), name: l.actor?.userName ?? null, roles: l.actorRoles },
         changes: l.changes,
         meta: l.meta ?? null,
         createdAt: l.createdAt,

@@ -134,11 +134,11 @@ describe("PATCH /auth/me", () => {
     const res = await call("patch", "/auth/me", a).send({
       name: "New Name",
       phoneNumber: "+201001234567",
-      role: "SuperAdmin",
+      roles: ["SuperAdmin"],
       isActive: false,
     });
     expect(res.status).toBe(200);
-    expect(res.body.data.user).toMatchObject({ name: "New Name", phoneNumber: "+201001234567", role: "Student", isActive: true });
+    expect(res.body.data.user).toMatchObject({ name: "New Name", phoneNumber: "+201001234567", roles: ["Student"], isActive: true });
   });
 
   it("can clear the phone number and rejects bad input", async () => {

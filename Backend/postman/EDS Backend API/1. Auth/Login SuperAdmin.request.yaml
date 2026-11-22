@@ -17,4 +17,4 @@ scripts:
       pm.environment.set('userId', pm.response.json().data.user.id);
       pm.test('Auth cookies set', () => { pm.expect(pm.cookies.has('access_token')).to.be.true; pm.expect(pm.cookies.has('csrf_token')).to.be.true; });
     language: text/javascript
-order: 2505
+order: 3000

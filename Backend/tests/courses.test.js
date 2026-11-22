@@ -18,7 +18,7 @@ let tok = {};
 beforeEach(async () => {
   await clearDb();
   const mk = (userName, email, role) =>
-    User.create({ userName, email, role, password: "Passw0rdOk" });
+    User.create({ userName, email, roles: [role], password: "Passw0rdOk" });
   admin = await mk("Admin", "admin@example.com", "SuperAdmin");
   ivy = await mk("Ivy Instructor", "ivy@example.com", "Instructor");
   bob = await mk("Bob Instructor", "bob@example.com", "Instructor");
@@ -178,6 +178,32 @@ describe("courses: update / delete / instructors", () => {
   });
 });
 
+describe("currency", () => {
+  it("defaults to EGP, accepts USD, rejects others", async () => {
+    expect((await makeCourse()).currency).toBe("EGP");
+    const usd = await makeCourse({ title: "Global course", currency: "USD" });
+    expect(usd.currency).toBe("USD");
+    expect((await api("post", "/courses", "admin", { title: "Bad one", price: 1, currency: "EUR" })).status).toBe(400);
+  });
+
+  it("modules take the course currency and cannot choose their own", async () => {
+    const c = await makeCourse({ currency: "USD" });
+    const m = await makeModule(c.id, { currency: "EGP" });
+    expect(m.currency).toBe("USD");
+    expect((await api("patch", `/modules/${m.id}`, "admin", { currency: "EGP" })).status).toBe(400);
+  });
+
+  it("changing the course currency updates its modules and is audited", async () => {
+    const c = await makeCourse();
+    const m = await makeModule(c.id);
+    const res = await api("patch", `/courses/${c.id}`, "admin", { currency: "USD" });
+    expect(res.body.data.course.currency).toBe("USD");
+    expect((await api("get", `/modules/${m.id}`, "admin")).body.data.module.currency).toBe("USD");
+    const log = await api("get", `/audit-logs?entityId=${c.id}&action=course.update`, "admin");
+    expect(log.body.data.logs[0].changes).toEqual([{ field: "currency", from: "EGP", to: "USD" }]);
+  });
+});
+
 describe("slugs", () => {
   it("generates a unique slug from the title and resolves courses by slug", async () => {
     const a = await makeCourse({ title: "Endodontics 101!", status: "published" });
@@ -229,7 +255,7 @@ describe("audit trail", () => {
     const logs = res.body.data.logs;
     expect(logs.map((l) => l.action)).toEqual(["course.restore", "course.archive", "course.update", "course.create"]);
     const upd = logs.find((l) => l.action === "course.update");
-    expect(upd.actor).toMatchObject({ id: String(admin._id), role: "SuperAdmin" });
+    expect(upd.actor).toMatchObject({ id: String(admin._id), roles: ["SuperAdmin"] });
     expect(upd.changes).toEqual(
       expect.arrayContaining([
         { field: "price", from: 150000, to: 99900 },
@@ -251,7 +277,7 @@ describe("audit trail", () => {
 
     const ml = await api("get", `/audit-logs?entityId=${m1.id}`, "admin");
     expect(ml.body.data.logs.map((l) => l.action)).toEqual(["module.update", "module.create"]);
-    expect(ml.body.data.logs[0].actor.role).toBe("Instructor");
+    expect(ml.body.data.logs[0].actor.roles).toEqual(["Instructor"]);
     expect(ml.body.data.logs[0].changes).toEqual([{ field: "title", from: "First one", to: "First edited" }]);
 
     const all = await api("get", "/audit-logs?action=course.reorder-modules", "admin");

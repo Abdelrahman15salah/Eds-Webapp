@@ -13,6 +13,10 @@ import courseRoutes from "./routes/course.routes.js";
 import auditRoutes from "./routes/audit.routes.js";
 import moduleRoutes from "./routes/module.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import materialRoutes from "./routes/material.routes.js";
+import orderRoutes from "./routes/order.routes.js";
+import enrollmentRoutes from "./routes/enrollment.routes.js";
+import settingsRoutes from "./routes/settings.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import { trafficMiddleware } from "./services/traffic.service.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
@@ -69,6 +73,10 @@ export const createApp = () => {
   app.use("/courses", courseRoutes);
   app.use("/audit-logs", auditRoutes);
   app.use("/modules", moduleRoutes);
+  app.use("/materials", materialRoutes);
+  app.use("/orders", orderRoutes);
+  app.use("/enrollments", enrollmentRoutes);
+  app.use("/settings", settingsRoutes);
   app.use("/admin", adminRoutes);
   app.use("/analytics", analyticsRoutes);
 

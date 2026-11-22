@@ -17,12 +17,12 @@ let studentToken;
 beforeEach(async () => {
   await clearDb();
   const mk = (userName, email, role, extra = {}) =>
-    User.create({ userName, email, role, password: "Passw0rdOk", ...extra });
+    User.create({ userName, email, roles: [].concat(role), password: "Passw0rdOk", ...extra });
   const admin = await mk("Admin", "admin@example.com", "SuperAdmin");
   const student = await mk("Sara Student", "sara@example.com", "Student");
   await mk("Sam Student", "sam@example.com", "Student", { isActive: false });
   await mk("Ivy Instructor", "ivy@example.com", "Instructor");
-  await mk("Lab Larry", "lab@example.com", "Lab");
+  await mk("Lab Larry", "lab@example.com", "LabStaff");
   adminToken = signAccessToken(admin);
   studentToken = signAccessToken(student);
 });
@@ -46,11 +46,11 @@ describe("GET /users", () => {
 
   it("filters by a single role", async () => {
     const res = await get("?role=Student");
-    expect(res.body.data.users.map((u) => u.role)).toEqual(["Student", "Student"]);
+    expect(res.body.data.users.map((u) => u.roles)).toEqual([["Student"], ["Student"]]);
   });
 
   it("filters by multiple roles", async () => {
-    const res = await get("?role=Instructor,Lab");
+    const res = await get("?role=Instructor,LabStaff");
     expect(res.body.data.users.map((u) => u.email).sort()).toEqual([
       "ivy@example.com",
       "lab@example.com",
@@ -101,17 +101,23 @@ describe("account management (SuperAdmin)", () => {
     expect(bad.status).toBe(400);
   });
 
-  it("changes a user's role", async () => {
+  it("replaces a user's roles (several allowed)", async () => {
     const sara = await User.findOne({ email: "sara@example.com" });
-    const res = await send("patch", `/users/${sara._id}`, { role: "Instructor" });
+    const res = await send("patch", `/users/${sara._id}`, { roles: ["Student", "Instructor"] });
     expect(res.status).toBe(200);
-    expect(res.body.data.user.role).toBe("Instructor");
-    expect((await User.findById(sara._id)).role).toBe("Instructor");
+    expect(res.body.data.user.roles).toEqual(["Student", "Instructor"]);
+    expect((await User.findById(sara._id)).roles).toEqual(["Student", "Instructor"]);
+    // a user can hold lab staff and instructor together
+    const both = await send("patch", `/users/${sara._id}`, { roles: ["Instructor", "LabStaff"] });
+    expect(both.body.data.user.roles).toEqual(["Instructor", "LabStaff"]);
   });
 
   it("rejects invalid roles and empty updates", async () => {
     const sara = await User.findOne({ email: "sara@example.com" });
-    expect((await send("patch", `/users/${sara._id}`, { role: "Root" })).status).toBe(400);
+    expect((await send("patch", `/users/${sara._id}`, { roles: ["Root"] })).status).toBe(400);
+    expect((await send("patch", `/users/${sara._id}`, { roles: [] })).status).toBe(400);
+    expect((await send("patch", `/users/${sara._id}`, { roles: ["Student", "Student"] })).status).toBe(400);
+    expect((await send("patch", `/users/${sara._id}`, { roles: "Student" })).status).toBe(400);
     expect((await send("patch", `/users/${sara._id}`, {})).status).toBe(400);
   });
 
@@ -130,7 +136,7 @@ describe("account management (SuperAdmin)", () => {
 
   it("prevents admins from changing their own role/status or deleting themselves", async () => {
     const admin = await User.findOne({ email: "admin@example.com" });
-    expect((await send("patch", `/users/${admin._id}`, { role: "Student" })).status).toBe(403);
+    expect((await send("patch", `/users/${admin._id}`, { roles: ["Student"] })).status).toBe(403);
     expect((await send("patch", `/users/${admin._id}`, { isActive: false })).status).toBe(403);
     expect((await send("delete", `/users/${admin._id}`)).status).toBe(403);
     // but may edit their own profile fields
@@ -156,8 +162,8 @@ describe("cookie-based admin writes (CSRF)", () => {
     const sara = await User.findOne({ email: "sara@example.com" });
     const base = () => request(app).patch(`/users/${sara._id}`).set("Cookie", cookieHeader(jar));
 
-    expect((await base().send({ role: "Instructor" })).status).toBe(403);
-    const ok = await base().set("X-CSRF-Token", jar.csrf_token).send({ role: "Instructor" });
+    expect((await base().send({ roles: ["Instructor"] })).status).toBe(403);
+    const ok = await base().set("X-CSRF-Token", jar.csrf_token).send({ roles: ["Instructor"] });
     expect(ok.status).toBe(200);
     const del = await request(app).delete(`/users/${sara._id}`).set("Cookie", cookieHeader(jar)).set("X-CSRF-Token", jar.csrf_token);
     expect(del.status).toBe(200);

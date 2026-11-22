@@ -1,0 +1,3 @@
+$kind: collection
+description: "Uploads are two steps: (1) create the material, which returns a signed upload link saved in {{uploadUrl}}; (2) upload the file yourself with PUT to that link (Content-Type must match, body = the file; the fake dev storage has no real endpoint, so against a real R2 bucket only), then call Complete. Log in as SuperAdmin or an instructor assigned to {{moduleId}}. Students need an enrollment to read. Materials are view-only for students by default: a student gets page images (PDF) with a watermark, not a download link; allowDownload=true is needed for downloads and for Word/PowerPoint/Excel files."
+order: 8000

@@ -24,3 +24,15 @@ values:
     value: ''
   - key: courseSlug
     value: ''
+  - key: orderId
+    value: ''
+  - key: enrollmentId
+    value: ''
+  - key: studentId
+    value: ''
+  - key: csrfToken
+    value: ''
+  - key: materialId
+    value: ''
+  - key: uploadUrl
+    value: ''

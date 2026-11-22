@@ -5,6 +5,9 @@ import { Course } from "../models/Course.model.js";
 import { Module } from "../models/Module.model.js";
 import { RefreshToken } from "../models/RefreshToken.model.js";
 import { AuditLog } from "../models/AuditLog.model.js";
+import { Order } from "../models/Order.model.js";
+import { Material } from "../models/Material.model.js";
+import { Enrollment } from "../models/Enrollment.model.js";
 import { DailyStat, PathStat } from "../models/Traffic.model.js";
 import { cairoDay, lastDays, live } from "./traffic.service.js";
 
@@ -109,7 +112,7 @@ export const usersSummary = async () => {
   const since30 = daysAgo(30);
   const [total, byRole, active, new7, new30, signups, sessions] = await Promise.all([
     User.countDocuments(),
-    User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+    User.aggregate([{ $unwind: "$roles" }, { $group: { _id: "$roles", count: { $sum: 1 } } }]),
     User.countDocuments({ isActive: true }),
     User.countDocuments({ createdAt: { $gte: daysAgo(7) } }),
     User.countDocuments({ createdAt: { $gte: since30 } }),
@@ -129,7 +132,7 @@ export const usersSummary = async () => {
     total,
     active,
     inactive: total - active,
-    byRole: { Student: 0, Instructor: 0, SuperAdmin: 0, Lab: 0, ...countBy(byRole) },
+    byRole: { Student: 0, Instructor: 0, SuperAdmin: 0, LabStaff: 0, ...countBy(byRole) },
     newLast7Days: new7,
     newLast30Days: new30,
     activeSessions: sessions,
@@ -138,12 +141,14 @@ export const usersSummary = async () => {
 };
 
 export const catalogSummary = async () => {
-  const [cs, ms, cats, optional, noInstructors] = await Promise.all([
+  const [cs, ms, cats, optional, noInstructors, matKind, matStatus] = await Promise.all([
     Course.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Module.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Course.aggregate([{ $group: { _id: "$category", count: { $sum: 1 } } }, { $sort: { count: -1 } }]),
     Module.countDocuments({ isRequired: false }),
     Course.countDocuments({ status: "published", instructors: { $size: 0 } }),
+    Material.aggregate([{ $group: { _id: "$kind", count: { $sum: 1 } } }]),
+    Material.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
   ]);
   const courses = { draft: 0, published: 0, archived: 0, ...countBy(cs) };
   const modules = { draft: 0, published: 0, archived: 0, ...countBy(ms) };
@@ -153,6 +158,73 @@ export const catalogSummary = async () => {
     modules: { total: total(modules), ...modules, optional },
     byCategory: cats.map((c) => ({ category: c._id ?? "Uncategorised", courses: c.count })),
     publishedWithoutInstructors: noInstructors,
+    materials: {
+      total: total(countBy(matKind)),
+      document: 0,
+      image: 0,
+      video: 0,
+      ...countBy(matKind),
+      draft: 0,
+      published: 0,
+      archived: 0,
+      ...countBy(matStatus),
+    },
+  };
+};
+
+// Money is per currency: EGP and USD are never added together.
+export const salesSummary = async () => {
+  const today = cairoDay();
+  const days30 = lastDays(30);
+  const [statusRows, paidRows, pendingRows, enrollBySource, topCourses] = await Promise.all([
+    Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    Order.aggregate([
+      { $match: { status: "paid", paidAt: { $gte: daysAgo(31) } } },
+      {
+        $group: {
+          _id: {
+            day: { $dateToString: { format: "%Y-%m-%d", date: "$paidAt", timezone: TZ } },
+            currency: "$currency",
+          },
+          revenue: { $sum: "$total" },
+          orders: { $sum: 1 },
+        },
+      },
+    ]),
+    Order.aggregate([{ $match: { status: "pending" } }, { $group: { _id: "$currency", amount: { $sum: "$total" }, orders: { $sum: 1 } } }]),
+    Enrollment.aggregate([{ $match: { status: "active" } }, { $group: { _id: "$source", count: { $sum: 1 } } }]),
+    Enrollment.aggregate([
+      { $match: { status: "active" } },
+      { $group: { _id: "$course", enrollments: { $sum: 1 } } },
+      { $sort: { enrollments: -1 } },
+      { $limit: 5 },
+      { $lookup: { from: "courses", localField: "_id", foreignField: "_id", as: "course" } },
+      { $unwind: "$course" },
+      { $project: { _id: 0, courseId: "$_id", title: "$course.title", enrollments: 1 } },
+    ]),
+  ]);
+
+  const rev = (cur, days) =>
+    paidRows
+      .filter((r) => r._id.currency === cur && days.includes(r._id.day))
+      .reduce((a, r) => a + r.revenue, 0);
+  const cnt = (days) => paidRows.filter((r) => days.includes(r._id.day)).reduce((a, r) => a + r.orders, 0);
+  const windows = { today: [today], last7Days: days30.slice(-7), last30Days: days30 };
+  const byWindow = Object.fromEntries(
+    Object.entries(windows).map(([k, d]) => [k, { paidOrders: cnt(d), revenue: { EGP: rev("EGP", d), USD: rev("USD", d) } }]),
+  );
+  const status = { pending: 0, paid: 0, cancelled: 0, ...countBy(statusRows) };
+  return {
+    orders: { total: status.pending + status.paid + status.cancelled, ...status },
+    revenue: byWindow,
+    pending: Object.fromEntries(pendingRows.map((r) => [r._id, { amount: r.amount, orders: r.orders }])),
+    enrollments: { purchase: 0, grant: 0, ...countBy(enrollBySource) },
+    topCourses,
+    revenueDaily: days30.map((day) => ({
+      day,
+      EGP: paidRows.find((r) => r._id.day === day && r._id.currency === "EGP")?.revenue ?? 0,
+      USD: paidRows.find((r) => r._id.day === day && r._id.currency === "USD")?.revenue ?? 0,
+    })),
   };
 };
 
@@ -163,18 +235,19 @@ export const recentActivity = async (limit = 10) => {
     action: l.action,
     entityType: l.entityType,
     entityId: String(l.entityId),
-    actor: { id: String(l.actor?._id ?? l.actor), name: l.actor?.userName ?? null, role: l.actorRole },
+    actor: { id: String(l.actor?._id ?? l.actor), name: l.actor?.userName ?? null, roles: l.actorRoles },
     createdAt: l.createdAt,
   }));
 };
 
 export const fullDashboard = async (days = 30) => {
-  const [server, traffic, users, catalog, activity] = await Promise.all([
+  const [server, traffic, users, catalog, sales, activity] = await Promise.all([
     serverInfo(),
     trafficSummary(days),
     usersSummary(),
     catalogSummary(),
+    salesSummary(),
     recentActivity(),
   ]);
-  return { generatedAt: new Date(), today: cairoDay(), server, traffic, users, catalog, recentActivity: activity };
+  return { generatedAt: new Date(), today: cairoDay(), server, traffic, users, catalog, sales, recentActivity: activity };
 };
