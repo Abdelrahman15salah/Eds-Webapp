@@ -131,6 +131,41 @@ export const config = {
       return Number(process.env.VIDEO_PLAYBACK_TTL_SECONDS) || 2 * 60 * 60;
     },
   },
+  // Email (notifications). Defaults to an in-memory fake so development sends nothing.
+  mail: {
+    get driver() {
+      const d = process.env.MAIL_DRIVER || "fake";
+      if (d === "fake" && config.isProd) throw new Error("MAIL_DRIVER must be smtp in production");
+      return d;
+    },
+    get host() {
+      return required("SMTP_HOST");
+    },
+    get port() {
+      return Number(process.env.SMTP_PORT) || 587;
+    },
+    get secure() {
+      return process.env.SMTP_SECURE === "true";
+    },
+    get user() {
+      return required("SMTP_USER");
+    },
+    get pass() {
+      return required("SMTP_PASS");
+    },
+    get from() {
+      return required("MAIL_FROM");
+    },
+  },
+  // Background jobs (session reminders, email sending) run inside the web server process.
+  scheduler: {
+    get enabled() {
+      return process.env.SCHEDULER_ENABLED !== "false" && !config.isTest;
+    },
+    get intervalMs() {
+      return (Number(process.env.SCHEDULER_INTERVAL_SECONDS) || 30) * 1000;
+    },
+  },
   get trustProxy() {
     return process.env.TRUST_PROXY || false;
   },

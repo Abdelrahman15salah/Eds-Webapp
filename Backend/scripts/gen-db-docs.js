@@ -13,10 +13,10 @@ for (const f of fs.readdirSync(modelsDir).filter((f) => f.endsWith(".js"))) {
 }
 
 // Order shown in the document (anything new is appended automatically).
-const ORDER = ["User", "RefreshToken", "Course", "Module", "Material", "Order", "Enrollment", "Setting", "Counter", "AuditLog", "DailyStat", "PathStat", "VisitorDay"];
+const ORDER = ["User", "RefreshToken", "Course", "Module", "Material", "Session", "Announcement", "Notification", "Job", "Order", "Enrollment", "Setting", "Counter", "AuditLog", "DailyStat", "PathStat", "VisitorDay"];
 const GROUP = {
   User: "Identity", RefreshToken: "Identity",
-  Course: "Academy catalog", Module: "Academy catalog", Material: "Academy catalog",
+  Course: "Academy catalog", Module: "Academy catalog", Material: "Academy catalog", Session: "Live classes and messages", Announcement: "Live classes and messages", Notification: "Live classes and messages", Job: "Live classes and messages",
   Order: "Sales", Enrollment: "Sales", Setting: "Sales", Counter: "Sales",
   AuditLog: "Operations", DailyStat: "Operations", PathStat: "Operations", VisitorDay: "Operations",
 };
@@ -270,7 +270,7 @@ These are enforced in the application code (\`src/services\`, \`src/controllers\
 
 ## 5. Not built yet (planned)
 
-Collections that the roadmap will add: \`Session\` (live sessions), \`Notification\`, \`Assignment\` and submissions, \`Certificate\`, and the Lab area (\`LabCase\`, pricing rules, case files and status history). They will appear here automatically once their models exist.
+Collections that the roadmap will add: \`Assignment\` and submissions, \`Certificate\`, and the Lab area (\`LabCase\`, pricing rules, case files and status history). They will appear here automatically once their models exist.
 `);
 
 const dest = path.join(here, "../docs/DATABASE.md");

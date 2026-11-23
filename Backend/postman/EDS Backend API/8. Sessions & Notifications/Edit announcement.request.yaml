@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/announcements/{{announcementId}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Exam date (updated)"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 10000

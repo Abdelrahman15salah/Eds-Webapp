@@ -12,7 +12,8 @@
     "dev": "nodemon index.js",
     "make-admin": "node scripts/make-admin.js",
     "migrate-roles": "node scripts/migrate-roles.js",
-    "docs:db": "node scripts/gen-db-docs.js"
+    "docs:db": "node scripts/gen-db-docs.js",
+    "check:storage": "node scripts/check-storage.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",
@@ -28,7 +29,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.12.2",
     "morgan": "^1.12.1",
-    "nodemailer": "^10.6.0",
+    "nodemailer": "^10.6.1",
     "nodemon": "^3.1.14",
     "pdf-to-img": "^7.0.2",
     "swagger-ui-express": "^5.0.1",

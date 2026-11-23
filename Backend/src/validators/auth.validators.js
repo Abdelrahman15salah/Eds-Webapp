@@ -45,7 +45,11 @@ export const name = z
 
 // Self-service profile update. Role / isActive are intentionally not accepted here.
 export const updateMeSchema = z
-  .object({ name: name.optional(), phoneNumber: phoneNumber.nullable().optional() })
+  .object({
+    name: name.optional(),
+    phoneNumber: phoneNumber.nullable().optional(),
+    emailNotifications: z.boolean().optional(),
+  })
   .refine((v) => Object.keys(v).length > 0, "Provide at least one field to update");
 
 export const changePasswordSchema = z

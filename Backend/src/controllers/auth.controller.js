@@ -74,8 +74,9 @@ export const me = (req, res) => {
 };
 
 export const updateMe = async (req, res) => {
-  const { name, phoneNumber } = req.body;
+  const { name, phoneNumber, emailNotifications } = req.body;
   if (name !== undefined) req.user.userName = name;
+  if (emailNotifications !== undefined) req.user.emailNotifications = emailNotifications;
   if (phoneNumber !== undefined) req.user.phoneNumber = phoneNumber ?? undefined;
   await req.user.save();
   res.json({ success: true, data: { user: publicUser(req.user) } });

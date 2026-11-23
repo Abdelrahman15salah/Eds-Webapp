@@ -87,6 +87,16 @@ Materials are archived, never deleted. Only an unverified upload can be discarde
 
 Playback links are signed per request and expire, so a copied link stops working. No web service can fully stop someone from screen-recording a video they are allowed to watch.
 
+## Check that it works
+
+After filling in `.env`, run:
+
+```powershell
+npm run check:storage
+```
+
+It talks to the real bucket and library and prints PASS or FAIL for each step: valid credentials, a signed upload, size enforcement, a signed download, a private bucket, server-side read/write, and for Bunny a test video plus a check that token authentication is on. It deletes everything it creates.
+
 ## Not verified against real accounts
 
 The R2 and Bunny drivers were written from their public documentation and tested only through the fake drivers. Before launch, run one real upload, one download and one video playback in a test bucket and library, and check the Bunny status codes and signature format against the current Bunny documentation (`src/services/video/bunny.driver.js`).

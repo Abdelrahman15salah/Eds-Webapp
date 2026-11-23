@@ -36,3 +36,9 @@ values:
     value: ''
   - key: uploadUrl
     value: ''
+  - key: sessionId
+    value: ''
+  - key: announcementId
+    value: ''
+  - key: notificationId
+    value: ''

@@ -118,6 +118,26 @@ export const openapi = {
       delete: { tags: ["Courses"], summary: "Remove the course thumbnail (SuperAdmin)", security: csrf, parameters: [idParam], responses: { 200: { description: "OK" }, 404: err } },
     },
     "/courses/{id}/thumbnail/complete": { post: { tags: ["Courses"], summary: "Verify the uploaded thumbnail and make it live (SuperAdmin)", security: csrf, parameters: [idParam], responses: { 200: { description: "OK" }, 409: err, 422: err } } },
+    "/modules/{id}/sessions": {
+      get: { tags: ["Sessions"], summary: "A module's live sessions. ?when=upcoming|past|all (needs enrollment, or assigned instructor / SuperAdmin)", security: csrf, parameters: [idParam], responses: { 200: { description: "OK" }, 403: err } },
+      post: { tags: ["Sessions"], summary: "Schedule a session (SuperAdmin or assigned instructor). Notifies the module's students and schedules 24h and 1h reminders", security: csrf, parameters: [idParam], requestBody: body({ title: str, description: str, startsAt: { type: "string", format: "date-time" }, durationMin: { type: "integer" }, meetUrl: str }, ["title", "startsAt", "durationMin", "meetUrl"]), responses: { 201: { description: "Created" }, 400: err, 403: err } },
+    },
+    "/sessions": { get: { tags: ["Sessions"], summary: "My calendar: every session I can attend or run. ?when=upcoming|past|all", security: csrf, responses: { 200: { description: "OK" } } } },
+    "/sessions/{id}": {
+      get: { tags: ["Sessions"], summary: "Get a session (includes the meeting link)", security: csrf, parameters: [idParam], responses: { 200: { description: "OK" }, 403: err } },
+      patch: { tags: ["Sessions"], summary: "Edit a session. Changing the time re-schedules reminders; time, duration or link changes notify students", security: csrf, parameters: [idParam], requestBody: body({ title: str, startsAt: { type: "string", format: "date-time" }, durationMin: { type: "integer" }, meetUrl: str }, []), responses: { 200: { description: "OK" }, 409: err } },
+    },
+    "/sessions/{id}/cancel": { post: { tags: ["Sessions"], summary: "Cancel a session and notify students", security: csrf, parameters: [idParam], responses: { 200: { description: "OK" }, 409: err } } },
+    "/courses/{id}/announcements": {
+      get: { tags: ["Announcements"], summary: "A course's announcements (students: course-wide plus modules they own). ?moduleId&status=published|archived&page&limit", security: csrf, parameters: [idParam], responses: { 200: { description: "OK" }, 403: err } },
+      post: { tags: ["Announcements"], summary: "Post an announcement (SuperAdmin or the course's instructor). Optional moduleId limits it to one module. Notifies the audience", security: csrf, parameters: [idParam], requestBody: body({ title: str, body: str, moduleId: str }, ["title", "body"]), responses: { 201: { description: "Created" }, 403: err } },
+    },
+    "/announcements/{id}": { patch: { tags: ["Announcements"], summary: "Edit an announcement (does not notify again)", security: csrf, parameters: [idParam], requestBody: body({ title: str, body: str }, []), responses: { 200: { description: "OK" }, 409: err } } },
+    "/announcements/{id}/archive": { post: { tags: ["Announcements"], summary: "Archive an announcement", security: csrf, parameters: [idParam], responses: { 200: { description: "OK" }, 409: err } } },
+    "/notifications": { get: { tags: ["Notifications"], summary: "My notifications, newest first. ?unread=true&page&limit. Includes unreadCount", security: csrf, responses: { 200: { description: "OK" } } } },
+    "/notifications/unread-count": { get: { tags: ["Notifications"], summary: "Number of unread notifications", security: csrf, responses: { 200: { description: "OK" } } } },
+    "/notifications/read-all": { post: { tags: ["Notifications"], summary: "Mark all my notifications read", security: csrf, responses: { 200: { description: "OK" } } } },
+    "/notifications/{id}/read": { post: { tags: ["Notifications"], summary: "Mark one notification read", security: csrf, parameters: [idParam], responses: { 200: { description: "OK" }, 404: err } } },
     "/audit-logs": { get: { tags: ["Audit"], summary: "Audit trail (SuperAdmin). Filters: entityType, entityId, actor, action, page, limit", security: csrf, responses: { 200: { description: "OK" }, 403: err } } },
     "/courses/{id}/instructors": { put: { tags: ["Courses"], summary: "Replace course instructors (SuperAdmin)", security: csrf, parameters: [idParam], requestBody: body({ instructors: { type: "array", items: str } }), responses: { 200: { description: "OK" }, 400: err } } },
     "/courses/{id}/modules": {

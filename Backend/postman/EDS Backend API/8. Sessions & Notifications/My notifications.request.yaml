@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/notifications"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const n = pm.response.json().data.notifications[0]; if (n) pm.environment.set('notificationId', n.id);
+    language: text/javascript
+order: 12000

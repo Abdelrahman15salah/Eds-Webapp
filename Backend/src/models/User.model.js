@@ -63,6 +63,11 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    // Receive a copy of notifications by email (in-app notifications always arrive).
+    emailNotifications: {
+      type: Boolean,
+      default: true,
+    },
     emailVerified: {
       type: Boolean,
       default: false,

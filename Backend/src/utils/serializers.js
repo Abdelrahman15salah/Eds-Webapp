@@ -8,6 +8,7 @@ export const publicUser = (u) => ({
   isActive: u.isActive,
   authProviders: u.authProviders,
   emailVerified: u.emailVerified,
+  emailNotifications: u.emailNotifications !== false,
   createdAt: u.createdAt,
   updatedAt: u.updatedAt,
 });

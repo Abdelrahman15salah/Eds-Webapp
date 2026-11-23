@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/modules/{{moduleId}}/sessions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Live Q&A",
+      "description": "Bring your questions",
+      "startsAt": "2030-06-01T20:00:00+02:00",
+      "durationMin": 60,
+      "meetUrl": "https://meet.google.com/abc-defg-hij"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      pm.environment.set('sessionId', pm.response.json().data.session.id);
+    language: text/javascript
+order: 1000

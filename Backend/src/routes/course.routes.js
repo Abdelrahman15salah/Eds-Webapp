@@ -11,6 +11,8 @@ import {
   updateCourseSchema,
 } from "../validators/course.validators.js";
 import { uploadRequestSchema } from "../validators/material.validators.js";
+import * as announcements from "../controllers/announcement.controller.js";
+import { createAnnouncementSchema } from "../validators/session.validators.js";
 
 const router = Router();
 const admin = requireRole("SuperAdmin");
@@ -27,6 +29,9 @@ router.post("/", admin, validateBody(createCourseSchema), courses.createCourse);
 router.patch("/:id", admin, validateBody(updateCourseSchema), courses.updateCourse);
 router.post("/:id/archive", admin, courses.archiveCourse);
 router.post("/:id/restore", admin, courses.restoreCourse);
+// Announcements: instructors of the course (or SuperAdmin) post; enrolled students read.
+router.get("/:id/announcements", announcements.listAnnouncements);
+router.post("/:id/announcements", validateBody(createAnnouncementSchema), announcements.createAnnouncement);
 router.post("/:id/thumbnail", admin, validateBody(uploadRequestSchema), courses.requestThumbnailUpload);
 router.post("/:id/thumbnail/complete", admin, courses.completeThumbnailUpload);
 router.delete("/:id/thumbnail", admin, courses.removeThumbnail);
