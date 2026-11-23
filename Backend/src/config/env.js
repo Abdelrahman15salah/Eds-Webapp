@@ -157,6 +157,55 @@ export const config = {
       return required("MAIL_FROM");
     },
   },
+  // Online payments. "online" covers card and Fawry (Paymob); PayPal is separate. Both default to a fake.
+  payments: {
+    get onlineDriver() {
+      const d = process.env.PAYMENT_ONLINE_DRIVER || "fake";
+      if (d === "fake" && config.isProd) throw new Error("PAYMENT_ONLINE_DRIVER must be paymob in production");
+      return d;
+    },
+    get paypalDriver() {
+      const d = process.env.PAYMENT_PAYPAL_DRIVER || "fake";
+      if (d === "fake" && config.isProd) throw new Error("PAYMENT_PAYPAL_DRIVER must be paypal in production");
+      return d;
+    },
+    get fakeSecret() {
+      return process.env.PAYMENT_FAKE_SECRET || "fake-payments-secret";
+    },
+    get manualExpiryHours() {
+      return Number(process.env.PAYMENT_MANUAL_EXPIRY_HOURS) || 48;
+    },
+    get onlineExpiryMinutes() {
+      return Number(process.env.PAYMENT_ONLINE_EXPIRY_MINUTES) || 60;
+    },
+    get paymobApiKey() {
+      return required("PAYMOB_API_KEY");
+    },
+    get paymobHmacSecret() {
+      return required("PAYMOB_HMAC_SECRET");
+    },
+    get paymobCardIntegrationId() {
+      return required("PAYMOB_CARD_INTEGRATION_ID");
+    },
+    get paymobFawryIntegrationId() {
+      return required("PAYMOB_FAWRY_INTEGRATION_ID");
+    },
+    get paymobIframeId() {
+      return required("PAYMOB_IFRAME_ID");
+    },
+    get paymobBaseUrl() {
+      return (process.env.PAYMOB_BASE_URL || "https://accept.paymob.com").replace(/\/+$/, "");
+    },
+    get paypalClientId() {
+      return required("PAYPAL_CLIENT_ID");
+    },
+    get paypalSecret() {
+      return required("PAYPAL_CLIENT_SECRET");
+    },
+    get paypalBaseUrl() {
+      return process.env.PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+    },
+  },
   // Background jobs (session reminders, email sending) run inside the web server process.
   scheduler: {
     get enabled() {

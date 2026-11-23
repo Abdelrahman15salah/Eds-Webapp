@@ -1,9 +1,12 @@
 import { Router } from "express";
 import * as auth from "../controllers/auth.controller.js";
 import { authenticate, csrfProtect } from "../middleware/auth.js";
-import { authLimiter, loginAccountLimiter, loginIpLimiter } from "../middleware/rateLimit.js";
+import { authLimiter, loginAccountLimiter, loginIpLimiter, mailLimiter } from "../middleware/rateLimit.js";
 import { validateBody } from "../middleware/validate.js";
 import {
+  emailOnlySchema,
+  resetPasswordSchema,
+  tokenSchema,
   changePasswordSchema,
   loginSchema,
   registerSchema,
@@ -22,6 +25,10 @@ router.post(
   loginAccountLimiter,
   auth.login,
 );
+router.post("/verify-email", validateBody(tokenSchema), auth.verifyEmail);
+router.post("/resend-verification", mailLimiter, validateBody(emailOnlySchema), auth.resendVerification);
+router.post("/forgot-password", mailLimiter, validateBody(emailOnlySchema), auth.forgotPassword);
+router.post("/reset-password", validateBody(resetPasswordSchema), auth.resetPassword);
 router.post("/refresh", csrfProtect, auth.refresh);
 router.post("/logout", csrfProtect, auth.logout);
 router.get("/me", authenticate, auth.me);

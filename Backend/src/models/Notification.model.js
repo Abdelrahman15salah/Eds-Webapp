@@ -10,6 +10,10 @@ export const NOTIFICATION_TYPES = [
   "assignment.graded",
   "certificate.issued",
   "certificate.upgraded",
+  "payment.confirmed",
+  "payment.rejected",
+  "payment.review",
+  "payment.attention",
 ];
 
 // One in-app message for one user, with an optional email copy that is sent in the background.
@@ -29,6 +33,8 @@ const notificationSchema = new mongoose.Schema(
           assignment: mongoose.Schema.Types.ObjectId,
           submission: mongoose.Schema.Types.ObjectId,
           certificate: mongoose.Schema.Types.ObjectId,
+          order: mongoose.Schema.Types.ObjectId,
+          payment: mongoose.Schema.Types.ObjectId,
         },
         { _id: false },
       ),

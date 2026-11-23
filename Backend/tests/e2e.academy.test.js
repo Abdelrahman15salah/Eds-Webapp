@@ -57,7 +57,7 @@ let admin, ivy, sara, sam;
 
 describe("Academy end to end (cookies + CSRF)", () => {
   it("1. people sign up and log in; roles are assigned by the admin", async () => {
-    await User.create({ userName: "Admin", email: "admin@x.com", roles: ["SuperAdmin"], password: PASSWORD });
+    await User.create({ userName: "Admin", email: "admin@x.com", roles: ["SuperAdmin"], password: PASSWORD, emailVerified: true });
     admin = makeClient();
     ivy = makeClient();
     sara = makeClient();
@@ -67,6 +67,7 @@ describe("Academy end to end (cookies + CSRF)", () => {
       expect(r.status).toBe(201);
       expect(r.body.data.user.roles).toEqual(["Student"]);
     }
+    await User.updateMany({}, { emailVerified: true });
     await admin.login("admin@x.com");
     const ivyUser = await User.findOne({ email: "ivy@x.com" });
     S.ivyId = String(ivyUser._id);

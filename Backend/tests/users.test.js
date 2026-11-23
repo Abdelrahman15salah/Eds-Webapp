@@ -17,7 +17,7 @@ let studentToken;
 beforeEach(async () => {
   await clearDb();
   const mk = (userName, email, role, extra = {}) =>
-    User.create({ userName, email, roles: [].concat(role), password: "Passw0rdOk", ...extra });
+    User.create({ userName, email, roles: [].concat(role), password: "Passw0rdOk", emailVerified: true, ...extra });
   const admin = await mk("Admin", "admin@example.com", "SuperAdmin");
   const student = await mk("Sara Student", "sara@example.com", "Student");
   await mk("Sam Student", "sam@example.com", "Student", { isActive: false });

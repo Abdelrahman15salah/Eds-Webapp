@@ -1,6 +1,7 @@
 import { config } from "../config/env.js";
 import { Job } from "../models/Job.model.js";
 import { sendPendingEmails } from "./notification.service.js";
+import { expireStalePayments } from "./payment.service.js";
 import { handleReminder } from "./reminder.service.js";
 
 const HANDLERS = { "session.reminder": handleReminder };
@@ -38,7 +39,8 @@ export const runDueJobs = async ({ now = new Date(), limit = 100 } = {}) => {
 export const tick = async (now = new Date()) => {
   const jobs = await runDueJobs({ now });
   const emails = await sendPendingEmails({ now });
-  return { jobs, emails };
+  const expired = await expireStalePayments(now);
+  return { jobs, emails, expired };
 };
 
 let timer;

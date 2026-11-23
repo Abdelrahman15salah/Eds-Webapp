@@ -17,6 +17,14 @@ import {
   revokeSessionByToken,
   rotateSession,
 } from "../services/session.service.js";
+import {
+  consumeToken,
+  inCooldown,
+  issueToken,
+  sendPasswordChangedEmail,
+  sendResetEmail,
+  sendVerificationEmail,
+} from "../services/authToken.service.js";
 import { buildAuthRequest, exchangeCodeForIdentity } from "../services/google.service.js";
 
 // Valid hash used to burn equivalent CPU time when no password can match (timing parity).
@@ -29,7 +37,53 @@ export const register = async (req, res) => {
     throw conflict("An account with this email already exists", "EMAIL_TAKEN");
   }
   const user = await User.create({ userName: name, email, password });
-  res.status(201).json({ success: true, data: { user: publicUser(user) } });
+  await sendVerificationEmail(user, await issueToken(user._id, "verify"));
+  res.status(201).json({
+    success: true,
+    data: { user: publicUser(user), message: "Account created. Check your email and click the link to confirm your address before signing in." },
+  });
+};
+
+const GENERIC_SENT = "If the address belongs to an account that needs it, an email is on its way.";
+
+// Confirms an email address with the one-time token from the email. Does not sign the user in.
+export const verifyEmail = async (req, res) => {
+  const t = await consumeToken(req.body.token, "verify");
+  if (!t) throw badRequest("This link is invalid or has expired. Request a new one.", "INVALID_TOKEN");
+  await User.updateOne({ _id: t.user }, { emailVerified: true });
+  res.json({ success: true, data: { message: "Email confirmed. You can sign in now." } });
+};
+
+// Same answer whether or not the address exists, so it cannot be used to find out who has an account.
+export const resendVerification = async (req, res) => {
+  const user = await User.findOne({ email: req.body.email });
+  if (user && user.isActive && !user.emailVerified && !(await inCooldown(user._id, "verify"))) {
+    await sendVerificationEmail(user, await issueToken(user._id, "verify"));
+  }
+  res.json({ success: true, data: { message: GENERIC_SENT } });
+};
+
+export const forgotPassword = async (req, res) => {
+  const user = await User.findOne({ email: req.body.email }).select("+password");
+  // Google-only accounts have no password to reset.
+  if (user && user.isActive && user.password && !(await inCooldown(user._id, "reset"))) {
+    await sendResetEmail(user, await issueToken(user._id, "reset"));
+  }
+  res.json({ success: true, data: { message: GENERIC_SENT } });
+};
+
+// Sets a new password from the emailed token, signs the account out everywhere, and proves the email is real.
+export const resetPassword = async (req, res) => {
+  const t = await consumeToken(req.body.token, "reset");
+  if (!t) throw badRequest("This link is invalid or has expired. Request a new one.", "INVALID_TOKEN");
+  const user = await User.findById(t.user).select("+password");
+  if (!user || !user.isActive) throw badRequest("This link is invalid or has expired. Request a new one.", "INVALID_TOKEN");
+  user.password = req.body.newPassword;
+  user.emailVerified = true;
+  await user.save();
+  await revokeAllSessions(user._id);
+  await sendPasswordChangedEmail(user);
+  res.json({ success: true, data: { message: "Password changed. Sign in with the new password." } });
 };
 
 export const login = async (req, res) => {
@@ -44,6 +98,8 @@ export const login = async (req, res) => {
   if (!user || !ok || !user.isActive) {
     throw unauthorized("Invalid email or password", "INVALID_CREDENTIALS");
   }
+  // Only said after the password was right, so strangers cannot probe which emails are registered.
+  if (!user.emailVerified) throw forbidden("Please confirm your email address first. Check your inbox or request a new link.", "EMAIL_NOT_VERIFIED");
 
   const tokens = await issueSession(user, req);
   const csrfToken = setAuthCookies(res, tokens);

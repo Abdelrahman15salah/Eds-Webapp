@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/orders/{{orderId}}/checkout"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "method": "instapay"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      const p = pm.response.json().data.payment;
+      pm.environment.set('paymentId', p.id);
+      pm.environment.set('paymentReference', p.reference);
+    language: text/javascript
+order: 6000

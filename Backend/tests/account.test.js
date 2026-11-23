@@ -25,6 +25,7 @@ const device = async () => {
 };
 const setup = async () => {
   await request(app).post("/auth/register").send(validUser());
+  await User.updateMany({}, { emailVerified: true });
   return { a: await device(), b: await device() };
 };
 const call = (method, path, jar) =>

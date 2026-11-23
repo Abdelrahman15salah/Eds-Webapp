@@ -1,3 +1,4 @@
+import { Payment } from "../models/Payment.model.js";
 import { Course } from "../models/Course.model.js";
 import { Module } from "../models/Module.model.js";
 import { Enrollment, scopeKeyFor } from "../models/Enrollment.model.js";
@@ -182,5 +183,10 @@ export const cancelOrder = async (orderId, actor) => {
     { returnDocument: "after" },
   );
   if (!order) throw conflict("Only pending orders can be cancelled", "NOT_PENDING");
+  // Open attempts to pay a cancelled order are closed. A transfer already under review stays for a SuperAdmin to decide.
+  await Payment.updateMany(
+    { order: order._id, status: { $in: ["created", "awaiting_proof"] } },
+    { status: "cancelled", $push: { events: { at: new Date(), type: "cancelled", note: "order cancelled" } } },
+  );
   return order;
 };

@@ -9,6 +9,7 @@ import { Order } from "../models/Order.model.js";
 import { Material } from "../models/Material.model.js";
 import { Assignment } from "../models/Assignment.model.js";
 import { Submission } from "../models/Submission.model.js";
+import { Payment } from "../models/Payment.model.js";
 import { Certificate } from "../models/Certificate.model.js";
 import { Enrollment } from "../models/Enrollment.model.js";
 import { DailyStat, PathStat } from "../models/Traffic.model.js";
@@ -200,7 +201,7 @@ export const catalogSummary = async () => {
 export const salesSummary = async () => {
   const today = cairoDay();
   const days30 = lastDays(30);
-  const [statusRows, paidRows, pendingRows, enrollBySource, topCourses] = await Promise.all([
+  const [statusRows, paidRows, pendingRows, enrollBySource, topCourses, payRows, underReview, attention] = await Promise.all([
     Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Order.aggregate([
       { $match: { status: "paid", paidAt: { $gte: daysAgo(31) } } },
@@ -226,7 +227,18 @@ export const salesSummary = async () => {
       { $unwind: "$course" },
       { $project: { _id: 0, courseId: "$_id", title: "$course.title", enrollments: 1 } },
     ]),
+    Payment.aggregate([
+      { $match: { status: "succeeded", paidAt: { $gte: daysAgo(30) } } },
+      { $group: { _id: { method: "$method", currency: "$currency" }, amount: { $sum: "$amount" }, payments: { $sum: 1 } } },
+    ]),
+    Payment.countDocuments({ status: "under_review" }),
+    Payment.countDocuments({ "attention.code": { $exists: true } }),
   ]);
+  const payments = { underReview, needsAttention: attention, last30DaysByMethod: {} };
+  for (const r of payRows) {
+    (payments.last30DaysByMethod[r._id.method] ??= { EGP: 0, USD: 0, payments: 0 })[r._id.currency] += r.amount;
+    payments.last30DaysByMethod[r._id.method].payments += r.payments;
+  }
 
   const rev = (cur, days) =>
     paidRows
@@ -242,6 +254,7 @@ export const salesSummary = async () => {
     orders: { total: status.pending + status.paid + status.cancelled, ...status },
     revenue: byWindow,
     pending: Object.fromEntries(pendingRows.map((r) => [r._id, { amount: r.amount, orders: r.orders }])),
+    payments,
     enrollments: { purchase: 0, grant: 0, ...countBy(enrollBySource) },
     topCourses,
     revenueDaily: days30.map((day) => ({

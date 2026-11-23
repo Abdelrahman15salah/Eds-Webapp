@@ -12,8 +12,10 @@
     "dev": "nodemon index.js",
     "make-admin": "node scripts/make-admin.js",
     "migrate-roles": "node scripts/migrate-roles.js",
+    "migrate-verify": "node scripts/migrate-verify-existing.js",
     "docs:db": "node scripts/gen-db-docs.js",
-    "check:storage": "node scripts/check-storage.js"
+    "check:storage": "node scripts/check-storage.js",
+    "check:payments": "node scripts/check-payments.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

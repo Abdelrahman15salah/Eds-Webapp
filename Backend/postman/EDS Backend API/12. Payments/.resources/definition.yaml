@@ -1,0 +1,3 @@
+$kind: collection
+description: "Student: pick a method, then pay online (redirect) or by transfer (account + reference, upload a screenshot). SuperAdmin approves or rejects transfers and sets the account details. While PAYMENT_ONLINE_DRIVER is fake, use 'Simulate' to pretend the provider paid. Needs {{orderId}} from the Orders folder."
+order: 13000

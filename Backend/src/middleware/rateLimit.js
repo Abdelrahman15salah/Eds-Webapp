@@ -37,3 +37,13 @@ export const authLimiter = rateLimit({
   keyGenerator: (req) => ipKeyGenerator(req.ip),
   handler,
 });
+
+// Emails sent on request (verification, password reset): per IP, so nobody can use us to spam an inbox.
+export const mailLimiter = rateLimit({
+  windowMs: config.rateLimit.loginWindowMs,
+  limit: () => Number(process.env.MAIL_RATE_LIMIT_MAX) || 10,
+  standardHeaders: false,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
+  handler,
+});

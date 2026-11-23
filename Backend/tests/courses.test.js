@@ -418,6 +418,7 @@ describe("modules", () => {
 
 describe("cookie auth + CSRF on catalog writes", () => {
   it("POST /courses with cookies needs the CSRF header", async () => {
+    await User.updateMany({}, { emailVerified: true });
     const login = await request(app).post("/auth/login").send({ email: "admin@example.com", password: "Passw0rdOk" });
     const jar = { access_token: cookieValue(login, "access_token"), csrf_token: cookieValue(login, "csrf_token") };
     const body = { title: "Cookie Course", price: 1000 };

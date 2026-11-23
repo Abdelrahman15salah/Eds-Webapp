@@ -21,7 +21,11 @@ beforeAll(startDb);
 afterAll(stopDb);
 beforeEach(clearDb);
 
-const register = (over) => request(app).post("/auth/register").send(validUser(over));
+const register = async (over) => {
+  const res = await request(app).post("/auth/register").send(validUser(over));
+  await User.updateMany({}, { emailVerified: true }); // email verification has its own tests (verification.test.js)
+  return res;
+};
 const login = (over = {}) =>
   request(app)
     .post("/auth/login")

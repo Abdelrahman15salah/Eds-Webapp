@@ -8,6 +8,7 @@ import swaggerUi from "swagger-ui-express";
 import { openapi } from "./docs/openapi.js";
 import { config } from "./config/env.js";
 import authRoutes from "./routes/auth.routes.js";
+import publicRoutes from "./routes/public.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import courseRoutes from "./routes/course.routes.js";
 import auditRoutes from "./routes/audit.routes.js";
@@ -20,6 +21,7 @@ import submissionRoutes from "./routes/submission.routes.js";
 import certificateRoutes from "./routes/certificate.routes.js";
 import announcementRoutes from "./routes/announcement.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import paymentRoutes from "./routes/payment.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import enrollmentRoutes from "./routes/enrollment.routes.js";
 import settingsRoutes from "./routes/settings.routes.js";
@@ -75,6 +77,7 @@ export const createApp = () => {
   });
 
   app.use("/auth", authRoutes);
+  app.use("/public", publicRoutes);
   app.use("/users", userRoutes);
   app.use("/courses", courseRoutes);
   app.use("/audit-logs", auditRoutes);
@@ -87,6 +90,7 @@ export const createApp = () => {
   app.use("/announcements", announcementRoutes);
   app.use("/notifications", notificationRoutes);
   app.use("/orders", orderRoutes);
+  app.use("/payments", paymentRoutes);
   app.use("/enrollments", enrollmentRoutes);
   app.use("/settings", settingsRoutes);
   app.use("/admin", adminRoutes);

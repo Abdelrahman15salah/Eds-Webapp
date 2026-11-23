@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/payments/{{paymentId}}/proof"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fileName": "transfer.png",
+      "mimeType": "image/png",
+      "size": 120000
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      pm.environment.set('uploadUrl', pm.response.json().data.upload.url);
+    language: text/javascript
+order: 7000

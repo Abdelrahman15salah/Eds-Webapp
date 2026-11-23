@@ -13,7 +13,7 @@ if (!email) {
 
 try {
   await mongoose.connect(process.env.MONGODB_URI);
-  const user = await User.findOneAndUpdate({ email }, { $addToSet: { roles: "SuperAdmin" } }, { returnDocument: "after" });
+  const user = await User.findOneAndUpdate({ email }, { $addToSet: { roles: "SuperAdmin" }, $set: { emailVerified: true } }, { returnDocument: "after" });
   if (!user) {
     console.error(`No user found with email ${email}`);
     process.exitCode = 1;

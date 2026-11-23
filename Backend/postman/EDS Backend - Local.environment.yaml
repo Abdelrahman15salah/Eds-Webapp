@@ -56,3 +56,9 @@ values:
     value: ''
   - key: certificateCode
     value: ''
+  - key: emailToken
+    value: ''
+  - key: paymentId
+    value: ''
+  - key: paymentReference
+    value: ''

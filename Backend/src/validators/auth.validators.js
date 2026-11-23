@@ -61,3 +61,7 @@ export const changePasswordSchema = z
     message: "New password must be different from the current one",
     path: ["newPassword"],
   });
+
+export const tokenSchema = z.object({ token: z.string({ error: "Token is required" }).trim().min(20).max(200) });
+export const emailOnlySchema = z.object({ email });
+export const resetPasswordSchema = z.object({ token: tokenSchema.shape.token, newPassword });
