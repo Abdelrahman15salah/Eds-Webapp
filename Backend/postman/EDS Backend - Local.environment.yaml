@@ -62,3 +62,11 @@ values:
     value: ''
   - key: paymentReference
     value: ''
+  - key: labCaseId
+    value: ''
+  - key: labFileId
+    value: ''
+  - key: labServiceId
+    value: ''
+  - key: designerId
+    value: ''

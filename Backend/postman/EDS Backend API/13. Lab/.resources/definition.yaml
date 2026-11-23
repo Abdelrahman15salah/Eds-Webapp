@@ -1,0 +1,3 @@
+$kind: collection
+description: "EDS Design Solutions. Customer: quote, build a draft, add scan files, send. SuperAdmin: approve price, assign a designer. Designer (LabStaff): work, upload preview and final files. Customer: approve or request changes, pay. Run the numbered requests in order; {{labCaseId}} and {{labFileId}} are saved automatically."
+order: 14000

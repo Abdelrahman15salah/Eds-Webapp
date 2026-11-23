@@ -1,7 +1,11 @@
 import { Router } from "express";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { AppError } from "../utils/AppError.js";
+import express from "express";
 import * as pub from "../controllers/public.controller.js";
+import * as lab from "../controllers/lab.controller.js";
+import { validateBody } from "../middleware/validate.js";
+import { quoteSchema } from "../validators/lab.validators.js";
 
 const router = Router();
 
@@ -20,5 +24,8 @@ router.use(
 router.get("/courses", pub.listCourses);
 router.get("/courses/:idOrSlug", pub.getCourse);
 router.get("/discount-tiers", pub.discountTiers);
+// The Lab form needs the tooth chart, services and prices before anyone signs in.
+router.get("/lab/catalog", lab.catalog);
+router.post("/lab/quote", express.json({ limit: "20kb" }), validateBody(quoteSchema), lab.quote);
 
 export default router;

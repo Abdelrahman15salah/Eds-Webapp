@@ -21,6 +21,7 @@ import submissionRoutes from "./routes/submission.routes.js";
 import certificateRoutes from "./routes/certificate.routes.js";
 import announcementRoutes from "./routes/announcement.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import labRoutes from "./routes/lab.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import enrollmentRoutes from "./routes/enrollment.routes.js";
@@ -60,6 +61,8 @@ export const createApp = () => {
       allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
     }),
   );
+  // A Lab case (many restoration groups plus notes) is larger than the 10 KB default. This parser must come first.
+  app.use(["/lab", "/public/lab"], express.json({ limit: "64kb" }));
   app.use(express.json({ limit: "10kb" }));
   app.use(cookieParser());
 
@@ -91,6 +94,7 @@ export const createApp = () => {
   app.use("/notifications", notificationRoutes);
   app.use("/orders", orderRoutes);
   app.use("/payments", paymentRoutes);
+  app.use("/lab", labRoutes);
   app.use("/enrollments", enrollmentRoutes);
   app.use("/settings", settingsRoutes);
   app.use("/admin", adminRoutes);

@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/public/lab/quote"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "currency": "USD",
+      "groups": [
+        { "restoration": "Crown", "material": "Zircon", "teeth": ["UR1", "UR2"] }
+      ],
+      "rush": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 2000

@@ -23,7 +23,9 @@ const eventSchema = new mongoose.Schema({ at: Date, type: { type: String }, note
 // One attempt to pay one order. An order can have several (a failed card, then a bank transfer).
 const paymentSchema = new mongoose.Schema(
   {
-    order: { type: mongoose.Schema.Types.ObjectId, ref: "Order", required: true },
+    // Exactly one of order (a course purchase) or labCase (a Lab design case).
+    order: { type: mongoose.Schema.Types.ObjectId, ref: "Order" },
+    labCase: { type: mongoose.Schema.Types.ObjectId, ref: "LabCase" },
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     method: { type: String, enum: ["card", "fawry", "paypal", "instapay", "vodafone_cash", "bank_transfer"], required: true },
     provider: { type: String, enum: ["fake", "paymob", "paypal", "manual"], required: true },
@@ -50,6 +52,10 @@ const paymentSchema = new mongoose.Schema(
 );
 
 paymentSchema.index({ order: 1, createdAt: -1 });
+paymentSchema.index({ labCase: 1, createdAt: -1 });
+paymentSchema.pre("validate", function () {
+  if (Boolean(this.order) === Boolean(this.labCase)) this.invalidate("order", "A payment is for exactly one order or one lab case");
+});
 paymentSchema.index({ user: 1, createdAt: -1 });
 paymentSchema.index({ status: 1, createdAt: -1 });
 paymentSchema.index({ provider: 1, providerRef: 1 }, { unique: true, partialFilterExpression: { providerRef: { $type: "string" } } });

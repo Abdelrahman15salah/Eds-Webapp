@@ -83,6 +83,8 @@ export const signatureMatches = (ext, bytes, size) => {
     case "txt": return !b.includes(0); // plain text has no NUL bytes
     case "ply": return b.subarray(0, 3).toString("latin1") === "ply";
     case "obj": return !b.includes(0); // OBJ is text
+    case "zip": return startsWith(b, [0x50, 0x4b, 0x03, 0x04]);
+    case "heic": return b.length >= 12 && b.subarray(4, 8).toString("latin1") === "ftyp";
     case "dcm": return b.length >= 132 && b.subarray(128, 132).toString("latin1") === "DICM";
     case "stl": {
       // ASCII STL starts with "solid". Binary STL: 80-byte header, a triangle count, then 50 bytes per triangle.

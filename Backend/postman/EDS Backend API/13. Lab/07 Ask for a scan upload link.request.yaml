@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/lab/cases/{{labCaseId}}/files"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "category": "scan",
+      "fileName": "upper.stl",
+      "mimeType": "model/stl",
+      "size": 120000
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      const d = pm.response.json().data;
+      pm.environment.set('labFileId', d.file.id);
+      pm.environment.set('uploadUrl', d.upload.url);
+    language: text/javascript
+order: 7000

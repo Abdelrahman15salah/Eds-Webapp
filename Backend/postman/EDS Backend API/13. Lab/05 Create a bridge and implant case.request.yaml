@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/lab/cases"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "currency": "USD",
+      "patient": "Patient Two",
+      "implantLibrary": "Straumann BLX",
+      "scanbody": "Straumann scanbody",
+      "groups": [
+        { "restoration": "Bridge", "material": "Zircon", "teeth": ["UR4", "UR5", "UR6"],
+          "bridge": { "connection": "Bridge", "ponticDesign": "Ovate",
+            "roles": [ {"tooth": "UR4", "role": "Retainer"}, {"tooth": "UR5", "role": "Pontic"}, {"tooth": "UR6", "role": "Retainer"} ] } },
+        { "restoration": "Implant Crown", "material": "Zircon", "teeth": ["LL6"] }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 5000

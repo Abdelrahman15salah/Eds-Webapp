@@ -19,6 +19,8 @@ import {
   rejectPayment,
   reviewNotice,
   startCheckout,
+  orderTarget,
+  loadTarget,
 } from "../services/payment.service.js";
 
 const isAdmin = (u) => hasRole(u, "SuperAdmin");
@@ -52,7 +54,7 @@ export const methods = async (req, res) => {
 export const checkout = async (req, res) => {
   const order = await loadOrderOf(req.user, req.params.id);
   if (String(order.user) !== String(req.user._id)) throw forbidden("Only the buyer can pay for an order", "NOT_OWNER");
-  const payment = await startCheckout(req.user, order, req.body.method);
+  const payment = await startCheckout(req.user, orderTarget(order), req.body.method);
   res.status(201).json({ success: true, data: { payment: publicPayment(payment) } });
 };
 
@@ -126,8 +128,7 @@ export const completeProofUpload = async (req, res) => {
   p.status = "under_review";
   p.events.push({ at: new Date(), type: "proof_uploaded" });
   await p.save();
-  const order = await Order.findById(p.order);
-  await reviewNotice(p, order, req.user);
+  await reviewNotice(p, await loadTarget(p), req.user);
   res.json({ success: true, data: { payment: publicPayment(p) } });
 };
 
@@ -158,16 +159,16 @@ export const approve = async (req, res) => {
   const p = await Payment.findById(objectId.parse(req.params.id));
   if (!p) throw new AppError(404, "PAYMENT_NOT_FOUND", "Payment not found");
   if (p.status !== "under_review") throw conflict("Only a payment under review can be approved", "NOT_UNDER_REVIEW");
-  const order = await Order.findById(p.order);
-  // Never take a transfer for an order that cannot use it. Reject it and refund by hand instead.
-  if (order.status !== "pending") throw conflict(`Order ${order.number} is ${order.status}. Reject this payment instead`, "ORDER_NOT_PAYABLE");
+  const t = await loadTarget(p);
+  // Never take a transfer for something that cannot use it. Reject it and refund by hand instead.
+  if (t.problem) throw conflict(`${t.label} cannot take this payment (${t.problem.message}). Reject it instead`, t.problem.code);
   const done = await applyOutcome(p, { outcome: "paid", amount: p.amount, currency: p.currency }, { actor: req.user });
   await recordAudit(req, {
     action: "payment.approve",
     entityType: "payment",
     entityId: p._id,
     changes: [{ field: "status", from: "under_review", to: done.status }],
-    meta: { order: order.number, method: p.method, reference: p.reference, amount: p.amount, currency: p.currency },
+    meta: { target: t.label, method: p.method, reference: p.reference, amount: p.amount, currency: p.currency },
   });
   res.json({ success: true, data: { payment: publicPayment(done, { admin: true }) } });
 };

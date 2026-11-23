@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/lab/cases/{{labCaseId}}/price"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 13000

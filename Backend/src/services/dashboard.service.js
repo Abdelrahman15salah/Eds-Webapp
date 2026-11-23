@@ -10,6 +10,7 @@ import { Material } from "../models/Material.model.js";
 import { Assignment } from "../models/Assignment.model.js";
 import { Submission } from "../models/Submission.model.js";
 import { Payment } from "../models/Payment.model.js";
+import { LabCase } from "../models/LabCase.model.js";
 import { Certificate } from "../models/Certificate.model.js";
 import { Enrollment } from "../models/Enrollment.model.js";
 import { DailyStat, PathStat } from "../models/Traffic.model.js";
@@ -265,6 +266,38 @@ export const salesSummary = async () => {
   };
 };
 
+// The Lab: where cases are stuck and what was earned. Money is per currency.
+export const labSummary = async () => {
+  const sent = { status: { $nin: ["draft", "cancelled"] } };
+  const [byStatus, unassigned, awaitingPrice, awaitingPayment, awaitingApproval, paidRows, perDesigner] = await Promise.all([
+    LabCase.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    LabCase.countDocuments({ assignedTo: null, status: { $in: ["submitted", "under_review"] } }),
+    LabCase.countDocuments({ approvedTotal: null, status: { $in: ["submitted", "under_review", "assigned"] } }),
+    LabCase.countDocuments({ ...sent, paid: false, approvedTotal: { $gt: 0 } }),
+    LabCase.countDocuments({ "designApproval.status": "pending" }),
+    LabCase.aggregate([
+      { $match: { paid: true, paidAt: { $gte: daysAgo(30) } } },
+      { $group: { _id: "$currency", amount: { $sum: "$approvedTotal" }, cases: { $sum: 1 } } },
+    ]),
+    LabCase.aggregate([
+      { $match: { assignedTo: { $ne: null }, status: { $in: ["assigned", "in_progress", "quality_check", "design_ready", "revision_requested"] } } },
+      { $group: { _id: "$assignedTo", open: { $sum: 1 } } },
+      { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "u" } },
+      { $unwind: "$u" },
+      { $project: { _id: 0, id: "$_id", name: "$u.userName", open: 1 } },
+      { $sort: { open: -1 } },
+    ]),
+  ]);
+  const status = Object.fromEntries(byStatus.map((r) => [r._id, r.count]));
+  return {
+    byStatus: status,
+    total: Object.values(status).reduce((a, b) => a + b, 0),
+    needsAttention: { unassigned, awaitingPrice, awaitingPayment, awaitingDesignApproval: awaitingApproval },
+    paidLast30Days: Object.fromEntries(paidRows.map((r) => [r._id, { amount: r.amount, cases: r.cases }])),
+    openCasesPerDesigner: perDesigner,
+  };
+};
+
 export const recentActivity = async (limit = 10) => {
   const logs = await AuditLog.find().sort({ createdAt: -1, _id: -1 }).limit(limit).populate("actor", "userName");
   return logs.map((l) => ({
@@ -278,13 +311,14 @@ export const recentActivity = async (limit = 10) => {
 };
 
 export const fullDashboard = async (days = 30) => {
-  const [server, traffic, users, catalog, sales, activity] = await Promise.all([
+  const [server, traffic, users, catalog, sales, lab, activity] = await Promise.all([
     serverInfo(),
     trafficSummary(days),
     usersSummary(),
     catalogSummary(),
     salesSummary(),
+    labSummary(),
     recentActivity(),
   ]);
-  return { generatedAt: new Date(), today: cairoDay(), server, traffic, users, catalog, sales, recentActivity: activity };
+  return { generatedAt: new Date(), today: cairoDay(), server, traffic, users, catalog, sales, lab, recentActivity: activity };
 };
