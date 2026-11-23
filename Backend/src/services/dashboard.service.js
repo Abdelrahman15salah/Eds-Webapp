@@ -7,6 +7,9 @@ import { RefreshToken } from "../models/RefreshToken.model.js";
 import { AuditLog } from "../models/AuditLog.model.js";
 import { Order } from "../models/Order.model.js";
 import { Material } from "../models/Material.model.js";
+import { Assignment } from "../models/Assignment.model.js";
+import { Submission } from "../models/Submission.model.js";
+import { Certificate } from "../models/Certificate.model.js";
 import { Enrollment } from "../models/Enrollment.model.js";
 import { DailyStat, PathStat } from "../models/Traffic.model.js";
 import { cairoDay, lastDays, live } from "./traffic.service.js";
@@ -141,7 +144,7 @@ export const usersSummary = async () => {
 };
 
 export const catalogSummary = async () => {
-  const [cs, ms, cats, optional, noInstructors, matKind, matStatus] = await Promise.all([
+  const [cs, ms, cats, optional, noInstructors, matKind, matStatus, asgType, asgStatus, waiting, certRows] = await Promise.all([
     Course.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Module.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Course.aggregate([{ $group: { _id: "$category", count: { $sum: 1 } } }, { $sort: { count: -1 } }]),
@@ -149,7 +152,16 @@ export const catalogSummary = async () => {
     Course.countDocuments({ status: "published", instructors: { $size: 0 } }),
     Material.aggregate([{ $group: { _id: "$kind", count: { $sum: 1 } } }]),
     Material.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    Assignment.aggregate([{ $group: { _id: "$type", count: { $sum: 1 } } }]),
+    Assignment.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    Submission.countDocuments({ status: "submitted" }),
+    Certificate.aggregate([{ $group: { _id: { status: "$status", tier: "$tier" }, count: { $sum: 1 } } }]),
   ]);
+  const certs = { pending: 0, issued: 0, revoked: 0, byTier: { bronze: 0, silver: 0, gold: 0, platinum: 0 } };
+  for (const r of certRows) {
+    certs[r._id.status] += r.count;
+    if (r._id.status === "issued") certs.byTier[r._id.tier] += r.count;
+  }
   const courses = { draft: 0, published: 0, archived: 0, ...countBy(cs) };
   const modules = { draft: 0, published: 0, archived: 0, ...countBy(ms) };
   const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -158,6 +170,18 @@ export const catalogSummary = async () => {
     modules: { total: total(modules), ...modules, optional },
     byCategory: cats.map((c) => ({ category: c._id ?? "Uncategorised", courses: c.count })),
     publishedWithoutInstructors: noInstructors,
+    assignments: {
+      total: total(countBy(asgType)),
+      mcq: 0,
+      file: 0,
+      ...countBy(asgType),
+      draft: 0,
+      published: 0,
+      archived: 0,
+      ...countBy(asgStatus),
+      waitingForGrading: waiting,
+    },
+    certificates: certs,
     materials: {
       total: total(countBy(matKind)),
       document: 0,

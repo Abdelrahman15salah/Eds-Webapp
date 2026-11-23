@@ -122,6 +122,8 @@ export const publicNotification = (n) => ({
     moduleId: n.link?.module ? String(n.link.module) : null,
     sessionId: n.link?.session ? String(n.link.session) : null,
     announcementId: n.link?.announcement ? String(n.link.announcement) : null,
+    assignmentId: n.link?.assignment ? String(n.link.assignment) : null,
+    submissionId: n.link?.submission ? String(n.link.submission) : null,
   },
   read: Boolean(n.readAt),
   readAt: n.readAt ?? null,

@@ -6,7 +6,7 @@ const auditLogSchema = new mongoose.Schema(
     actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     actorRoles: { type: [String], default: [] },
     action: { type: String, required: true }, // e.g. course.update, module.archive
-    entityType: { type: String, required: true, enum: ["course", "module", "order", "enrollment", "setting", "material", "session", "announcement"] },
+    entityType: { type: String, required: true, enum: ["course", "module", "order", "enrollment", "setting", "material", "session", "announcement", "assignment", "submission", "certificate"] },
     entityId: { type: mongoose.Schema.Types.ObjectId, required: true },
     // Field-level diff: [{ field, from, to }]
     changes: { type: [{ _id: false, field: String, from: mongoose.Schema.Types.Mixed, to: mongoose.Schema.Types.Mixed }], default: [] },

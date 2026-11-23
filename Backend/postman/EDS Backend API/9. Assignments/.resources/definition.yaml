@@ -1,0 +1,3 @@
+$kind: collection
+description: "Instructor (assigned to {{moduleId}}) or SuperAdmin creates and grades; a Student who owns the module attempts. MCQ is graded instantly. Dental file work: start a submission, add files (the response gives a signed upload link; upload the file with PUT, then call Complete), Submit, and the instructor grades it with a score out of 100. The instructor sets the pass mark (default 60) and the number of attempts. Late work is accepted but flagged."
+order: 10000

@@ -1,0 +1,42 @@
+$kind: http-request
+url: "{{baseUrl}}/modules/{{moduleId}}/assignments"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Crown quiz",
+      "type": "mcq",
+      "passMark": 60,
+      "maxAttempts": 2,
+      "status": "published",
+      "questions": [
+        {
+          "text": "Which material is strongest?",
+          "options": [
+            "Resin",
+            "Zirconia",
+            "Wax"
+          ],
+          "correctIndex": 1,
+          "explanation": "Zirconia has the highest flexural strength here."
+        },
+        {
+          "text": "A crown covers...",
+          "options": [
+            "the whole visible tooth",
+            "the root"
+          ],
+          "correctIndex": 0
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      pm.environment.set('assignmentId', pm.response.json().data.assignment.id);
+    language: text/javascript
+order: 1000

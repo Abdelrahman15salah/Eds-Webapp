@@ -3,7 +3,7 @@ import { AuditLog } from "../models/AuditLog.model.js";
 import { objectId } from "../validators/user.validators.js";
 
 const listAuditQuery = z.object({
-  entityType: z.enum(["course", "module", "order", "enrollment", "setting", "material", "session", "announcement"]).optional(),
+  entityType: z.enum(["course", "module", "order", "enrollment", "setting", "material", "session", "announcement", "assignment", "submission"]).optional(),
   entityId: objectId.optional(),
   actor: objectId.optional(),
   action: z.string().trim().min(1).max(60).optional(),

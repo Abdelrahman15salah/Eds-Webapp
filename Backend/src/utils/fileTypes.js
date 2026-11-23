@@ -64,7 +64,7 @@ export const resolveUpload = ({ kind, fileName, mimeType, size }) => {
 const startsWith = (buf, bytes, offset = 0) => bytes.every((b, i) => buf[offset + i] === b);
 
 // Checks the first bytes of an uploaded object against its extension (stops e.g. HTML renamed to .pdf).
-export const signatureMatches = (ext, bytes) => {
+export const signatureMatches = (ext, bytes, size) => {
   const b = Buffer.from(bytes ?? []);
   if (b.length < 4) return false;
   switch (ext) {
@@ -81,6 +81,14 @@ export const signatureMatches = (ext, bytes) => {
     case "ppt":
     case "xls": return startsWith(b, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
     case "txt": return !b.includes(0); // plain text has no NUL bytes
+    case "ply": return b.subarray(0, 3).toString("latin1") === "ply";
+    case "obj": return !b.includes(0); // OBJ is text
+    case "dcm": return b.length >= 132 && b.subarray(128, 132).toString("latin1") === "DICM";
+    case "stl": {
+      // ASCII STL starts with "solid". Binary STL: 80-byte header, a triangle count, then 50 bytes per triangle.
+      if (b.subarray(0, 5).toString("latin1") === "solid") return true;
+      return b.length >= 84 && size === 84 + 50 * b.readUInt32LE(80);
+    }
     default: return false;
   }
 };
@@ -88,3 +96,30 @@ export const signatureMatches = (ext, bytes) => {
 // Content-Disposition filename safe for headers.
 export const safeFileName = (name) =>
   String(name).replace(/[\r\n"\\/]/g, "_").replace(/[^\x20-\x7E\u0080-￿]/g, "_").slice(0, 150) || "file";
+
+// ---- Dental case files (assignments): 3D scans, DICOM, images, PDF ----
+// 3D and DICOM files need many more leading bytes to be verified.
+export const DENTAL_SNIFF_BYTES = 132;
+export const DENTAL_FILES_PER_SUBMISSION = 10;
+
+const OCTET = "application/octet-stream";
+export const DENTAL_TYPES = {
+  stl: { mimes: ["model/stl", "application/sla", "application/vnd.ms-pki.stl", OCTET], max: 100 * MB },
+  ply: { mimes: ["model/ply", "application/ply", "text/plain", OCTET], max: 100 * MB },
+  obj: { mimes: ["model/obj", "text/plain", OCTET], max: 100 * MB },
+  dcm: { mimes: ["application/dicom", OCTET], max: 100 * MB },
+  png: { mimes: ["image/png"], max: 20 * MB },
+  jpg: { mimes: ["image/jpeg"], max: 20 * MB },
+  jpeg: { mimes: ["image/jpeg"], max: 20 * MB },
+  webp: { mimes: ["image/webp"], max: 20 * MB },
+  pdf: { mimes: ["application/pdf"], max: 50 * MB },
+};
+
+export const resolveDentalUpload = ({ fileName, mimeType, size }) => {
+  const ext = extOf(fileName);
+  const t = DENTAL_TYPES[ext];
+  if (!t) throw bad("UNSUPPORTED_FILE_TYPE", `File type .${ext || "?"} is not allowed. Allowed: ${Object.keys(DENTAL_TYPES).join(", ")}`);
+  if (!t.mimes.includes(mimeType)) throw bad("MIME_MISMATCH", "The declared content type does not match the file extension");
+  if (size > t.max) throw bad("FILE_TOO_LARGE", `.${ext} files are limited to ${t.max / MB} MB`);
+  return { ext, mime: mimeType };
+};

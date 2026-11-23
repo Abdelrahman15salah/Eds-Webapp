@@ -12,6 +12,8 @@ import {
 } from "../validators/course.validators.js";
 import { uploadRequestSchema } from "../validators/material.validators.js";
 import * as announcements from "../controllers/announcement.controller.js";
+import * as assignments from "../controllers/assignment.controller.js";
+import * as certs from "../controllers/certificate.controller.js";
 import { createAnnouncementSchema } from "../validators/session.validators.js";
 
 const router = Router();
@@ -32,6 +34,8 @@ router.post("/:id/restore", admin, courses.restoreCourse);
 // Announcements: instructors of the course (or SuperAdmin) post; enrolled students read.
 router.get("/:id/announcements", announcements.listAnnouncements);
 router.post("/:id/announcements", validateBody(createAnnouncementSchema), announcements.createAnnouncement);
+router.get("/:id/progress", assignments.courseProgress);
+router.get("/:id/certificate", certs.courseCertificate);
 router.post("/:id/thumbnail", admin, validateBody(uploadRequestSchema), courses.requestThumbnailUpload);
 router.post("/:id/thumbnail/complete", admin, courses.completeThumbnailUpload);
 router.delete("/:id/thumbnail", admin, courses.removeThumbnail);

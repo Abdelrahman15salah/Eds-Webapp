@@ -42,3 +42,17 @@ values:
     value: ''
   - key: notificationId
     value: ''
+  - key: assignmentId
+    value: ''
+  - key: fileAssignmentId
+    value: ''
+  - key: submissionId
+    value: ''
+  - key: submissionFileId
+    value: ''
+  - key: fileId
+    value: ''
+  - key: certificateId
+    value: ''
+  - key: certificateCode
+    value: ''

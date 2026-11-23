@@ -1,0 +1,3 @@
+$kind: collection
+description: "A student earns one certificate per course. Its tier follows how many modules they completed: 1-2 Bronze, 3 Silver, 4 Gold, every module Platinum. A module is complete when the student passed all its required assignments, or an instructor confirmed it by hand (for modules with no required assignments). SuperAdmin chooses whether certificates are issued automatically or after approval. Anyone can check a code at the public verify request."
+order: 11000

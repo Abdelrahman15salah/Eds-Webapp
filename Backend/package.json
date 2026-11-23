@@ -32,6 +32,7 @@
     "nodemailer": "^10.6.1",
     "nodemon": "^3.1.14",
     "pdf-to-img": "^7.0.2",
+    "pdfkit": "^0.21.0",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"
   },

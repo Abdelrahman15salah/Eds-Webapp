@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/assignments/{{fileAssignmentId}}/attachments"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fileName": "case-scan.stl",
+      "mimeType": "model/stl",
+      "size": 1200000
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+      pm.environment.set('fileId', pm.response.json().data.file.id);
+    language: text/javascript
+order: 8000

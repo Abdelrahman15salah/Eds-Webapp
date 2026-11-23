@@ -6,6 +6,10 @@ export const NOTIFICATION_TYPES = [
   "session.cancelled",
   "session.reminder",
   "announcement.created",
+  "assignment.published",
+  "assignment.graded",
+  "certificate.issued",
+  "certificate.upgraded",
 ];
 
 // One in-app message for one user, with an optional email copy that is sent in the background.
@@ -22,6 +26,9 @@ const notificationSchema = new mongoose.Schema(
           module: mongoose.Schema.Types.ObjectId,
           session: mongoose.Schema.Types.ObjectId,
           announcement: mongoose.Schema.Types.ObjectId,
+          assignment: mongoose.Schema.Types.ObjectId,
+          submission: mongoose.Schema.Types.ObjectId,
+          certificate: mongoose.Schema.Types.ObjectId,
         },
         { _id: false },
       ),
