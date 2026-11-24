@@ -16,6 +16,7 @@ Object.assign(process.env, {
   FRONTEND_SUCCESS_PATH: "/app",
   FRONTEND_LOGIN_PATH: "/signin",
   STORAGE_DRIVER: "fake",
+  FAKE_STORAGE_BASE: "", // browser uploads and downloads work against the in-memory storage
   VIDEO_DRIVER: "fake",
   MAIL_DRIVER: "fake",
   PAYMENT_ONLINE_DRIVER: "fake",

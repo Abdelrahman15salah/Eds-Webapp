@@ -1,6 +1,8 @@
 // In-memory storage for development and tests. No network, no accounts.
 // Tests simulate the browser's upload with fakeStorage.put(...).
 const objects = new Map(); // key -> { buffer, contentType }
+// Tests keep the made-up host. For browser development FAKE_STORAGE_BASE="" makes the links same-origin paths that routes/devStorage.routes.js serves.
+const base = () => (process.env.FAKE_STORAGE_BASE === undefined ? "https://fake-storage.local" : `${process.env.FAKE_STORAGE_BASE}/fake-storage`);
 
 export const fakeStorage = {
   name: "fake",
@@ -8,7 +10,7 @@ export const fakeStorage = {
   async createUploadUrl({ key, contentType, expiresIn }) {
     return {
       method: "PUT",
-      url: `https://fake-storage.local/put/${key}?expires=${Math.floor(Date.now() / 1000) + expiresIn}`,
+      url: `${base()}/put/${key}?expires=${Math.floor(Date.now() / 1000) + expiresIn}`,
       headers: { "Content-Type": contentType },
     };
   },
@@ -25,7 +27,7 @@ export const fakeStorage = {
       name: fileName ?? "",
       disposition: inline ? "inline" : "attachment",
     });
-    return `https://fake-storage.local/get/${key}?${q}`;
+    return `${base()}/get/${key}?${q}`;
   },
 
   async get(key) {

@@ -8,6 +8,7 @@ import swaggerUi from "swagger-ui-express";
 import { openapi } from "./docs/openapi.js";
 import { config } from "./config/env.js";
 import authRoutes from "./routes/auth.routes.js";
+import devStorageRoutes from "./routes/devStorage.routes.js";
 import publicRoutes from "./routes/public.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import courseRoutes from "./routes/course.routes.js";
@@ -80,6 +81,8 @@ export const createApp = () => {
   });
 
   app.use("/auth", authRoutes);
+  // Development only: real upload and download against the in-memory fake storage (see scripts/dev-memory.js).
+  if (!config.isProd && process.env.FAKE_STORAGE_BASE !== undefined) app.use("/fake-storage", devStorageRoutes);
   app.use("/public", publicRoutes);
   app.use("/users", userRoutes);
   app.use("/courses", courseRoutes);

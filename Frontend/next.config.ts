@@ -6,7 +6,7 @@ const BACKEND = process.env.BACKEND_URL || "http://localhost:4000";
 const API_PATHS = [
   "auth", "users", "courses", "modules", "materials", "sessions", "assignments", "submissions", "announcements",
   "notifications", "orders", "payments", "certificates", "enrollments", "settings", "admin", "analytics", "lab",
-  "public", "audit-logs",
+  "public", "audit-logs", "fake-storage",
 ];
 
 const nextConfig: NextConfig = {
