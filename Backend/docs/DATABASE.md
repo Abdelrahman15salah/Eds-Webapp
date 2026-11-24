@@ -1019,6 +1019,7 @@ erDiagram
 | assignment, user, attemptNo | UNIQUE |
 | assignment, status, submittedAt | - |
 | user, module | - |
+| type, status, module, submittedAt | - |
 
 ### Live classes and messages
 
@@ -1255,7 +1256,7 @@ erDiagram
 | `actor` | ObjectId | `User` | yes |  |  |  |  |
 | `actorRoles` | string[] |  |  |  |  |  |  |
 | `action` | string |  | yes |  |  |  |  |
-| `entityType` | string |  | yes |  | course \| module \| order \| enrollment \| setting \| material \| session \| announcement \| assignment \| submission \| certificate \| payment \| labcase \| labservice |  |  |
+| `entityType` | string |  | yes |  | course \| module \| order \| enrollment \| setting \| material \| session \| announcement \| assignment \| submission \| certificate \| payment \| labcase \| labservice \| user |  |  |
 | `entityId` | ObjectId |  | yes |  |  |  |  |
 | `changes` | subdocument[] (embedded) |  |  |  |  |  |  |
 | `changes[].field` | string |  |  |  |  |  |  |

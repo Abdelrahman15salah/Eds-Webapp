@@ -59,3 +59,13 @@ Allowed files (the content is checked, not just the name): `stl`, `ply`, `obj`, 
 ## Not built yet
 
 Due-date reminders, rubric grading, group work, per-question points, timed quizzes, shuffling, and an in-browser 3D viewer. Certificates are built on the progress numbers above.
+
+## The grading queue
+
+`GET /submissions` lists handed-in dental work across **all the modules the caller teaches** (SuperAdmin: every module), oldest first, so an instructor does not have to open each assignment. `?status=submitted` (default) shows work waiting for a grade; `?status=graded` shows work already graded, so a grade can be changed later. Each row includes the student, the assignment (`id`, `title`, `passMark`), the module and the files. Quizzes never appear here.
+
+## Editing an assignment
+
+`PATCH /assignments/:id` can change the title, instructions, pass mark, attempts, due date (`null` clears it), required flag and, for quizzes, the whole list of `questions` (send them all). **Questions are locked once any student has handed in an attempt** (`HAS_SUBMISSIONS`), because old scores would stop meaning anything. Everything else can change at any time. The instructor screen sends `questions` only when they actually changed.
+
+Request bodies for `/assignments` and `/modules` may be up to 64 KB, enough for a 100-question quiz.

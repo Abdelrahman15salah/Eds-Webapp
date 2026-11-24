@@ -57,3 +57,9 @@ The PDF links to `FRONTEND_URL/verify/<code>`, so the frontend will need a page 
 - The PDF is drawn plainly (a bordered page with text). A designed template with a logo and signature can replace it later without changing the API.
 - Certificates are not emailed as attachments. Students are notified and download the PDF themselves.
 - Per-student progress does not look back: a student who passed assignments before certificates existed gets their certificate the next time they pass or are confirmed for something.
+
+## Choosing who to confirm
+
+An instructor sees who owns a module, and where each person stands, with `GET /modules/:id/students` (`required`, `passed`, `markedComplete`, `completed`). The **Students & news** tab uses it to offer "Mark complete" and "Undo". People who already completed the module by passing every required assignment have no button.
+
+The SuperAdmin reviews every certificate with `GET /certificates` (counts by status are included) and can approve, revoke (a reason is required and shown on the public page as "revoked") or reinstate. A student's full picture, including certificates, is on `GET /students/:id` (see `STAFF.md`).

@@ -109,3 +109,19 @@ The R2 and Bunny drivers were written from their public documentation and tested
 | `DOWNLOAD_URL_TTL_SECONDS` | 300 | how long a download link works |
 | `VIDEO_PLAYBACK_TTL_SECONDS` | 7200 | how long a playback link works |
 | `MATERIAL_VIEW_RATE_LIMIT_MAX` | 300 | access/page requests per user per 10 minutes |
+
+## Video upload from the instructor screen
+
+The material form in **My Modules** accepts videos (MP4, M4V, MOV, WEBM, MKV, up to 500 MB). For a video the screen:
+
+1. creates the material with `kind: "video"` (the server creates the video on the host and returns TUS upload details),
+2. uploads the file in resumable pieces with `tus-js-client` to `upload.endpoint`, using `upload.headers` (a dropped connection continues where it stopped),
+3. calls `POST /materials/:id/complete`.
+
+The host may still be processing the video when step 3 happens. That is not an error: the material stays `pending` and the screen shows a **Check again** button, which repeats the call. Students see a video only when it is published and ready.
+
+### Trying it without Bunny
+
+`npm run dev:memory` serves a tiny stand-in for Bunny's upload endpoint at `/fake-video/tusupload` (see `DEVELOPMENT.md`). It marks the video ready as soon as all bytes arrive. Playback itself cannot be tried without a real video host, because the fake player link points nowhere.
+
+Still unproven against a real Bunny library: the TUS headers and signature, processing status codes and playback links. `npm run check:storage` covers the server side; the browser upload needs one real test after the account exists.
