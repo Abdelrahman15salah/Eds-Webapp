@@ -26,7 +26,7 @@ function Return() {
       try {
         const p = await api.get<{ payment: { labCaseId: string | null; orderId: string | null } }>(`/payments/${paymentId}`);
         await api.post(`/payments/${paymentId}/capture`);
-        router.replace(p.payment.labCaseId ? `/app/lab/cases/${p.payment.labCaseId}` : "/app/academy/orders");
+        router.replace(p.payment.labCaseId ? `/app/lab/cases/${p.payment.labCaseId}` : p.payment.orderId ? `/app/academy/orders/${p.payment.orderId}` : "/app/academy/orders");
       } catch (e) {
         setError(e instanceof ApiError ? e.message : "We could not confirm your payment.");
       }

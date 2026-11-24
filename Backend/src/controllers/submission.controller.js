@@ -1,6 +1,8 @@
 import { Assignment } from "../models/Assignment.model.js";
 import { Submission } from "../models/Submission.model.js";
 import { User } from "../models/User.model.js";
+import { Module } from "../models/Module.model.js";
+import { hasRole } from "../utils/roles.js";
 import { AppError, badRequest, conflict, forbidden } from "../utils/AppError.js";
 import { resolveDentalUpload, safeFileName, DENTAL_FILES_PER_SUBMISSION } from "../utils/fileTypes.js";
 import { objectId } from "../validators/user.validators.js";
@@ -189,6 +191,31 @@ export const listSubmissions = async (req, res) => {
     data: {
       submissions: rows.map((s) => publicSubmission(s, { user: s.user })),
       waitingForGrading: waiting,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    },
+  });
+};
+
+// Grading queue: handed-in dental work across the modules this person teaches (everything for SuperAdmin), oldest first.
+export const listWaiting = async (req, res) => {
+  const { status, page, limit } = listSubmissionsQuery.parse(req.query);
+  const filter = { type: "file", status: status ?? "submitted" };
+  if (!hasRole(req.user, "SuperAdmin")) {
+    filter.module = { $in: (await Module.find({ instructors: req.user._id }).select("_id")).map((m) => m._id) };
+  }
+  const [rows, total] = await Promise.all([
+    Submission.find(filter).sort({ submittedAt: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).populate("user", "userName email").populate("assignment", "title passMark").populate("module", "title"),
+    Submission.countDocuments(filter),
+  ]);
+  res.json({
+    success: true,
+    data: {
+      submissions: rows.map((s) => ({
+        ...publicSubmission(s, { user: s.user }),
+        assignment: { id: String(s.assignment?._id), title: s.assignment?.title, passMark: s.assignment?.passMark },
+        module: { id: String(s.module?._id), title: s.module?.title },
+        courseId: String(s.course),
+      })),
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     },
   });

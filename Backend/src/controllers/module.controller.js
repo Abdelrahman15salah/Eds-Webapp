@@ -1,4 +1,5 @@
 import { Module } from "../models/Module.model.js";
+import { hasRole } from "../utils/roles.js";
 import { badRequest, conflict, forbidden } from "../utils/AppError.js";
 import { MODULE_AUDIT_FIELDS, auditChange, recordAudit, snapshot } from "../services/audit.service.js";
 import { publicModule } from "../utils/catalog.serializers.js";
@@ -114,4 +115,14 @@ export const reorderModules = async (req, res) => {
   });
   const modules = await Module.find({ course: course._id }).sort({ order: 1 }).populate("instructors", "userName");
   res.json({ success: true, data: { modules: modules.map(publicModule) } });
+};
+
+// Instructors: the modules they teach. SuperAdmin: every module. Each comes with its course so a list can say where it belongs.
+export const listMine = async (req, res) => {
+  const filter = hasRole(req.user, "SuperAdmin") ? {} : { instructors: req.user._id };
+  const modules = await Module.find(filter).sort({ course: 1, order: 1 }).populate("instructors", "userName").populate("course", "title status");
+  res.json({
+    success: true,
+    data: { modules: modules.map((m) => ({ ...publicModule(m), course: { id: String(m.course?._id), title: m.course?.title, status: m.course?.status } })) },
+  });
 };

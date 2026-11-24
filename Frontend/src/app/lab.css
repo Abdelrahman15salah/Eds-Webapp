@@ -140,3 +140,24 @@
 .method b { display: block; font-size: 0.92rem; }
 .method small { color: var(--muted); }
 .open-pay { display: grid; gap: 0.9rem; }
+
+/* ---------- staff screens ---------- */
+.callout { padding: 1rem 1.2rem; border-radius: var(--radius-md); border: 1px solid var(--gold); background: rgb(216 180 106 / 9%); }
+.callout b { display: block; color: var(--gold-light); margin-bottom: 0.3rem; }
+.callout p { margin-top: 0.3rem; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; margin: 0.8rem 0 1rem; }
+.kv dt { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; padding-top: 2px; }
+.kv dd { margin: 0; text-align: right; }
+.events { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.events li { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+.events li:last-child { border-bottom: 0; padding-bottom: 0; }
+.events small { color: var(--muted-dark); white-space: nowrap; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table th { text-align: left; padding: 0.8rem 1rem; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border-gold); background: rgb(255 255 255 / 3%); white-space: nowrap; }
+.table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr[tabindex] { cursor: pointer; }
+.table tbody tr[tabindex]:hover { background: rgb(216 180 106 / 5%); }
+.table td small { display: block; color: var(--muted-dark); }
+.input.cell { min-height: 38px; padding: 0.4rem 0.7rem; min-width: 96px; }

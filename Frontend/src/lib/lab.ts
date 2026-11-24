@@ -116,3 +116,50 @@ export const nextStep = (c: LabCase): string | null => {
   if (c.status === "completed" && c.files.some((f) => f.category === "final" && f.locked)) return "Pay to unlock your files";
   return null;
 };
+
+// What staff see about a case on top of what the customer sees.
+export type StaffCase = LabCase & {
+  customer?: { id: string; name: string; email: string };
+  events?: { at: string; kind: string; by: string | null; note: string | null }[];
+};
+
+export const EVENT_LABEL: Record<string, string> = {
+  created: "Draft created",
+  submitted: "Case sent by the customer",
+  price_approved: "Price approved",
+  assigned: "Assigned to a designer",
+  paid: "Payment received",
+  cancelled: "Case cancelled",
+  "status.under_review": "Moved to under review",
+  "status.in_progress": "Work in progress",
+  "status.quality_check": "Quality check",
+  "status.design_ready": "Design ready for review",
+  "status.completed": "Case completed",
+  "design.approved": "Customer approved the design",
+  "revision.requested": "Customer asked for changes",
+  "file.scan": "Scan added",
+  "file.photo": "Photo added",
+  "file.xray": "X-ray added",
+  "file.preview": "Design preview uploaded",
+  "file.final": "Final file uploaded",
+  "file.removed": "File removed",
+  "delivery.ready_for_delivery": "Ready for delivery",
+  "delivery.out_for_delivery": "Out for delivery",
+  "delivery.delivered": "Delivered",
+};
+
+// Money is typed in whole units (12.50) and stored in cents / piasters.
+export const toMinor = (text: string) => Math.round(Number.parseFloat(text.replace(",", ".")) * 100);
+export const toMajor = (minor: number | null | undefined) => (minor === null || minor === undefined ? "" : (minor / 100).toFixed(2));
+
+export const STAFF_FILE_STATUSES = ["assigned", "in_progress", "quality_check", "design_ready", "revision_requested", "completed"];
+
+// The same moves the server allows. A designer works only along these steps; SuperAdmin can also open a review.
+export const DESIGNER_FLOW: Record<string, string[]> = {
+  assigned: ["in_progress"],
+  in_progress: ["quality_check", "design_ready"],
+  quality_check: ["in_progress", "design_ready"],
+  revision_requested: ["in_progress"],
+  design_ready: ["completed", "in_progress"],
+};
+export const ADMIN_FLOW: Record<string, string[]> = { ...DESIGNER_FLOW, submitted: ["under_review"] };

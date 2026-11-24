@@ -16,6 +16,7 @@ const router = Router();
 
 router.use(csrfProtect, authenticate);
 
+router.get("/", requireRole("SuperAdmin", "Instructor"), modules.listMine);
 router.get("/:id", modules.getModule);
 // SuperAdmin: any field. Instructor: title/description of modules they are assigned to (checked in controller).
 router.patch(
@@ -36,6 +37,7 @@ router.get("/:id/assignments", assignments.listModuleAssignments);
 router.post("/:id/assignments", validateBody(createAssignmentSchema), assignments.createAssignment);
 router.get("/:id/progress", assignments.myProgress);
 // Instructors confirm a student finished the module (the way to finish one with no required assignments).
+router.get("/:id/students", certs.listStudents);
 router.get("/:id/completions", certs.listCompletions);
 router.post("/:id/completions", validateBody(markCompleteSchema), certs.markComplete);
 router.delete("/:id/completions/:userId", certs.unmarkComplete);

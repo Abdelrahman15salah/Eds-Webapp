@@ -1,6 +1,6 @@
 import {
   Award, BookOpen, CalendarClock, ClipboardCheck, ClipboardList, CreditCard, FilePlus2, FileStack, FlaskConical, GraduationCap,
-  Home, Inbox, LayoutDashboard, LibraryBig, MapPin, MonitorPlay, PenTool, Receipt, ScrollText, Settings2, Tags, Users, Wallet,
+  Home, Inbox, LayoutDashboard, LibraryBig, MapPin, MonitorPlay, PenTool, Receipt, ScrollText, Settings2, ShoppingCart, Tags, Users, Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "./auth";
@@ -26,6 +26,7 @@ export const NAV: Record<Section, NavItem[]> = {
   academy: [
     { href: "/app/academy", label: "Overview", description: "Where you stand in the Academy.", icon: Home },
     { href: "/app/academy/courses", label: "Courses", description: "Browse courses and modules and enrol.", icon: LibraryBig },
+    { href: "/app/academy/cart", label: "Cart", description: "Courses and modules you picked, ready to order.", icon: ShoppingCart, roles: ["Student"] },
     { href: "/app/academy/learning", label: "My Learning", description: "Open the materials of what you own.", icon: BookOpen, roles: ["Student"] },
     { href: "/app/academy/sessions", label: "Live Sessions", description: "Your upcoming live classes.", icon: CalendarClock, roles: ["Student", "Instructor"] },
     { href: "/app/academy/assignments", label: "Assignments", description: "Quizzes and dental case work.", icon: ClipboardList, roles: ["Student"] },

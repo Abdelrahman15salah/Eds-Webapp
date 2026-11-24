@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, BellRing, PencilLine, Truck, XCircle } from "lucide-react";
 import { api, ApiError, dateTime } from "@/lib/api";
-import { DELIVERY_LABEL, labelFor, type Catalog, type LabCase } from "@/lib/lab";
+import { DELIVERY_LABEL, type Catalog, type LabCase } from "@/lib/lab";
 import { useFetch } from "@/lib/useFetch";
 import { Alert, Spinner } from "@/components/ui";
 import { StatusBadge, StatusTimeline } from "@/components/lab/Status";
 import DesignReview from "@/components/lab/DesignReview";
 import PaymentPanel from "@/components/lab/PaymentPanel";
 import FileList from "@/components/lab/FileList";
+import PrescriptionView from "@/components/lab/PrescriptionView";
 import CaseFiles from "@/components/lab/CaseFiles";
 
 const CAN_ADD_FILES = ["submitted", "under_review", "assigned", "revision_requested"];
@@ -107,34 +108,7 @@ function Detail() {
             </section>
           ) : null}
 
-          <section className="card">
-            <h3 style={{ marginBottom: "1rem" }}>Prescription</h3>
-            <dl className="summary">
-              {c.groups.map((g, i) => (
-                <div key={i} style={{ display: "contents" }}>
-                  <dt>Restoration {i + 1}</dt>
-                  <dd>
-                    {g.restoration} · {g.material}
-                    <small className="hint" style={{ display: "block" }}>
-                      Teeth: {catalog ? labelFor(g.teeth, catalog.teeth, c.notation) : g.teeth.join(", ")}
-                      {g.waxupPurpose ? ` · Wax-up: ${g.waxupPurpose}` : ""}
-                    </small>
-                    {g.bridge ? (
-                      <small className="hint" style={{ display: "block" }}>
-                        {g.bridge.connection}: {g.bridge.roles.map((r) => `${catalog ? labelFor([r.tooth], catalog.teeth, c.notation) : r.tooth} ${r.role}`).join(", ")}
-                        {g.bridge.ponticDesign ? ` · Pontic: ${g.bridge.ponticDesign}` : ""}
-                      </small>
-                    ) : null}
-                  </dd>
-                </div>
-              ))}
-              {c.implantLibrary ? (<><dt>Implant library</dt><dd>{c.implantLibrary}{c.scanbody ? ` · ${c.scanbody}` : ""}</dd></>) : null}
-              {c.occlusion || c.contacts ? (<><dt>Occlusion · contacts</dt><dd>{[c.occlusion, c.contacts].filter(Boolean).join(" · ")}</dd></>) : null}
-              <dt>Options</dt>
-              <dd>{[c.pinkPorcelain && "Pink porcelain", c.rush && "Rush", c.requireDesignApproval && "Design approval", c.physicalDelivery && "Physical delivery"].filter(Boolean).join(" · ") || "None"}</dd>
-              {c.instructions ? (<><dt>Instructions</dt><dd style={{ whiteSpace: "pre-wrap" }}>{c.instructions}</dd></>) : null}
-            </dl>
-          </section>
+          <PrescriptionView c={c} catalog={catalog} />
 
           <section className="card">
             <h3 style={{ marginBottom: "1rem" }}>Your files</h3>
