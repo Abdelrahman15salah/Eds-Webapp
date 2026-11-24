@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -46,12 +46,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  const leaving = useRef(false); // set while signing out, so the guard below does not send the person to the sign-in page
 
   const here = sectionOf(pathname);
   const unread = useUnread(Boolean(user));
 
   useEffect(() => {
-    if (!loading && !user) router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
+    if (!loading && !user && !leaving.current) router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
   }, [loading, user, pathname, router]);
 
   // Remember the area so the next visit (and the Account and Notifications pages) stay in it.
@@ -165,6 +166,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   role="menuitem"
                   onClick={async () => {
+                    leaving.current = true;
                     await signOut();
                     router.replace("/");
                   }}
