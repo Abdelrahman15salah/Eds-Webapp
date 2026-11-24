@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Megaphone, Users } from "lucide-react";
 import { api, ApiError, dateTime } from "@/lib/api";
 import type { StudentRow } from "@/lib/teaching";
@@ -50,7 +51,7 @@ export default function PeopleTab({ moduleId, courseId }: { moduleId: string; co
               <tbody>
                 {students.data.students.map((s) => (
                   <tr key={s.student.id}>
-                    <td><b>{s.student.name}</b><br /><small className="hint">{s.student.email}</small></td>
+                    <td><Link href={`/app/academy/students/${s.student.id}`} style={{ textDecoration: "underline" }}><b>{s.student.name}</b></Link><br /><small className="hint">{s.student.email}</small></td>
                     <td>{s.required ? `${s.passed} of ${s.required}` : "No required work"}</td>
                     <td>{s.completed ? <span className="badge" style={{ color: "var(--success)", borderColor: "var(--success)" }}><CheckCircle2 size={12} style={{ marginRight: 4 }} />{s.markedComplete ? "Marked complete" : "Completed"}</span> : <span className="badge">In progress</span>}</td>
                     <td style={{ textAlign: "right" }}>

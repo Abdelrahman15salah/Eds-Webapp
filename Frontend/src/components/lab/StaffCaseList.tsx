@@ -35,7 +35,11 @@ export default function StaffCaseList({ mode }: { mode: "designer" | "admin" }) 
   const admin = mode === "admin";
   const base = admin ? "/app/admin/lab-cases" : "/app/lab/assigned";
 
-  const initial = useSearchParams().get("attention") ?? "";
+  const sp = useSearchParams();
+  const initial = sp.get("attention") ?? "";
+  const customer = sp.get("customer") ?? "";
+  const [designer, setDesigner] = useState("");
+  const staff = useFetch<{ staff: { id: string; name: string; openCases: number }[] }>(admin ? "/lab/staff" : null).data?.staff ?? [];
   const [attention, setAttention] = useState(ATTENTION.some(([id]) => id === initial) ? initial : "");
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
@@ -55,6 +59,8 @@ export default function StaffCaseList({ mode }: { mode: "designer" | "admin" }) 
   const params = new URLSearchParams({ scope: "all", limit: admin ? "15" : "100", page: String(admin ? page : 1) });
   if (admin && attention) params.set("attention", attention);
   if (admin && status) params.set("status", status);
+  if (admin && designer) params.set("assignedTo", designer);
+  if (admin && customer) params.set("customer", customer);
   if (search) params.set("search", search);
   const { data, error, loading } = useFetch<ListData>(`/lab/cases?${params}`);
 
@@ -82,7 +88,11 @@ export default function StaffCaseList({ mode }: { mode: "designer" | "admin" }) 
               </button>
             ))}
           </div>
+          {customer ? (
+            <div className="row"><span className="badge">One customer&apos;s cases</span><Link href="/app/admin/lab-cases" className="btn btn-sm btn-ghost">Show all cases</Link></div>
+          ) : null}
           <div className="row" style={{ justifyContent: "space-between" }}>
+            <div className="row">
             <label className="field" style={{ margin: 0, minWidth: 190 }}>
               <select className="input" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Filter by status">
                 <option value="">All statuses ({total})</option>
@@ -91,6 +101,15 @@ export default function StaffCaseList({ mode }: { mode: "designer" | "admin" }) 
                 ))}
               </select>
             </label>
+            {staff.length ? (
+              <label className="field" style={{ margin: 0, minWidth: 190 }}>
+                <select className="input" value={designer} onChange={(e) => { setDesigner(e.target.value); setPage(1); }} aria-label="Filter by designer">
+                  <option value="">All designers</option>
+                  {staff.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.openCases} open)</option>)}
+                </select>
+              </label>
+            ) : null}
+            </div>
             <label className="search">
               <Search size={15} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patient, clinic or case number" aria-label="Search cases" />

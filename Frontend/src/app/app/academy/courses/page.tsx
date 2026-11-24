@@ -5,7 +5,7 @@ import Link from "next/link";
 import { LibraryBig, Search, ShoppingCart } from "lucide-react";
 import { useCart, useOwned, type CourseLite } from "@/lib/academy";
 import { useFetch } from "@/lib/useFetch";
-import { Alert, PageHead, Spinner } from "@/components/ui";
+import { Alert, CardSkeletons, PageHead } from "@/components/ui";
 import CourseCard from "@/components/academy/CourseCard";
 
 export default function CoursesPage() {
@@ -53,7 +53,7 @@ export default function CoursesPage() {
 
       {error ? <Alert>Could not load the courses. Please refresh.</Alert> : null}
       {loading ? (
-        <div className="center"><Spinner /></div>
+        <CardSkeletons />
       ) : shown.length === 0 ? (
         <div className="empty">
           <span className="ic"><LibraryBig size={28} /></span>

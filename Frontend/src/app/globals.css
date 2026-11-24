@@ -13,7 +13,7 @@
   --white: #f8f4f9;
   --text: #eee8f0;
   --muted: #aaa0af;
-  --muted-dark: #716778;
+  --muted-dark: #8e8497; /* 4.5:1 or better on every surface */
   --border: rgb(255 255 255 / 8%);
   --border-gold: rgb(216 180 106 / 30%);
   --danger: #ee7a86;
@@ -136,7 +136,7 @@ textarea.input { min-height: 110px; resize: vertical; }
 .steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; list-style: none; padding: 0; margin: 0; }
 .steps li { counter-increment: s; padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgb(255 255 255 / 3%); }
 .steps li::before { content: "0" counter(s); display: block; color: var(--gold); font-weight: 800; letter-spacing: 0.15em; font-size: 0.8rem; margin-bottom: 0.9rem; }
-.steps h4 { font-size: 1.05rem; text-transform: uppercase; margin-bottom: 0.5rem; }
+.steps h3 { font-size: 1.05rem; text-transform: uppercase; margin-bottom: 0.5rem; }
 .steps p { color: var(--muted); font-size: 0.92rem; }
 @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } .land-head .brand img { height: 40px; } }

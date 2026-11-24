@@ -1,3 +1,4 @@
+import * as tus from "tus-js-client";
 import { api } from "./api";
 import { extOf, mimeFor, putToStorage } from "./upload";
 import type { ModuleLite, SubmissionFile } from "./academy";
@@ -47,8 +48,10 @@ export type WaitingSubmission = {
   feedback: string | null;
 };
 
-// What the file picker may accept for study materials (videos need the video service, which is not wired into this screen yet).
-export const MATERIAL_ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip";
+// What the file picker may accept for study materials (documents, images and videos).
+export const MATERIAL_ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.mp4,.m4v,.mov,.webm,.mkv";
+export const VIDEO_EXT = ["mp4", "m4v", "mov", "webm", "mkv"];
+export const isVideo = (f: File) => VIDEO_EXT.includes(extOf(f.name));
 
 // Three steps: create the material, send the file straight to storage, then ask the server to verify it.
 export async function addMaterial(moduleId: string, input: { title: string; description: string; allowDownload: boolean; publish: boolean; file: File }, onProgress?: (p: number) => void) {
@@ -66,6 +69,47 @@ export async function addMaterial(moduleId: string, input: { title: string; desc
   await putToStorage({ ...made.upload, headers: { ...made.upload.headers, "Content-Type": mimeFor(file) } }, file, onProgress);
   await api.post(`/materials/${made.material.id}/complete`);
   return made.material.id;
+}
+
+type TusInfo = { endpoint: string; headers: Record<string, string> };
+
+// Videos go to the video host in small resumable pieces (TUS), so a dropped connection continues where it stopped.
+export async function addVideo(moduleId: string, input: { title: string; description: string; publish: boolean; file: File }, onProgress?: (p: number) => void) {
+  const { file } = input;
+  const made = await api.post<{ material: { id: string }; upload: TusInfo }>(`/modules/${moduleId}/materials`, {
+    title: input.title,
+    ...(input.description ? { description: input.description } : {}),
+    kind: "video",
+    status: input.publish ? "published" : "draft",
+    fileName: file.name,
+    mimeType: file.type || "video/mp4",
+    size: file.size,
+  });
+  await new Promise<void>((resolve, reject) => {
+    const up = new tus.Upload(file, {
+      endpoint: made.upload.endpoint,
+      headers: made.upload.headers,
+      metadata: { filetype: file.type || "video/mp4", title: input.title },
+      retryDelays: [0, 2000, 5000, 10000],
+      removeFingerprintOnSuccess: true,
+      onProgress: (sent, total) => onProgress?.(Math.round((sent / total) * 100)),
+      onError: (e) => reject(new Error(e.message.includes("response") ? "The video upload was refused. Try again." : "The video upload was interrupted. Check your connection and try again.")),
+      onSuccess: () => resolve(),
+    });
+    up.start();
+  });
+  await finishVideo(made.material.id);
+  return made.material.id;
+}
+
+// Asks the server to check the upload. The video host may still be processing the file; that is not a failure.
+export async function finishVideo(materialId: string) {
+  try {
+    await api.post(`/materials/${materialId}/complete`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export { extOf };

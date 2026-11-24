@@ -71,3 +71,35 @@ describe("GET /modules/:id/students", () => {
     expect((await api("get", `/modules/${mod.id}/students`, "bob")).status).toBe(403);
   });
 });
+
+describe("GET /students/:id", () => {
+  beforeEach(async () => {
+    await api("post", "/enrollments", "admin", { userId: String(sara._id), moduleId: mod.id });
+  });
+  it("shows an instructor a student of their module, limited to what they teach", async () => {
+    const r = await api("get", `/students/${sara._id}`, "ivy");
+    expect(r.status).toBe(200);
+    expect(r.body.data.student.name).toBe("Sara");
+    expect(r.body.data.modules.map((m) => m.module.title)).toEqual(["Crowns"]);
+    expect(r.body.data.orders).toBeUndefined();
+  });
+  it("hides the student from an instructor who does not teach them", async () => {
+    expect((await api("get", `/students/${sara._id}`, "bob")).status).toBe(404);
+  });
+  it("shows SuperAdmin everything and refuses students", async () => {
+    const r = await api("get", `/students/${sara._id}`, "admin");
+    expect(r.status).toBe(200);
+    expect(r.body.data.orders).toEqual([]);
+    expect(r.body.data.labCases).toEqual([]);
+    expect((await api("get", `/students/${sara._id}`, "sara")).status).toBe(403);
+  });
+});
+
+describe("long quizzes", () => {
+  it("accepts a quiz with many questions (more than 10 KB)", async () => {
+    const questions = Array.from({ length: 60 }, (_, i) => ({ text: `Question ${i} ${"x".repeat(300)}`, options: ["a", "b", "c"], correctIndex: 1 }));
+    const r = await api("post", `/modules/${mod.id}/assignments`, "ivy", { title: "Big quiz", type: "mcq", questions });
+    expect(r.status).toBe(201);
+    expect(r.body.data.assignment.questionCount).toBe(60);
+  });
+});

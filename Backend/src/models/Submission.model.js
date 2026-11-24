@@ -28,5 +28,6 @@ const submissionSchema = new mongoose.Schema(
 submissionSchema.index({ assignment: 1, user: 1, attemptNo: 1 }, { unique: true });
 submissionSchema.index({ assignment: 1, status: 1, submittedAt: 1 });
 submissionSchema.index({ user: 1, module: 1 });
+submissionSchema.index({ type: 1, status: 1, module: 1, submittedAt: 1 }); // the grading queue
 
 export const Submission = mongoose.model("Submission", submissionSchema);

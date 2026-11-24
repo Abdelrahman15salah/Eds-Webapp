@@ -125,7 +125,7 @@ export default function AssignmentPage() {
         <section className="stack" style={{ gap: "1rem" }}>
           {questions.map((q, qi) => (
             <div key={q.id} className="q">
-              <h4>{qi + 1}. {q.text}</h4>
+              <h3>{qi + 1}. {q.text}</h3>
               {q.options.map((o, oi) => (
                 <label key={oi} className="opt">
                   <input type="radio" name={q.id} checked={answers[qi] === oi} onChange={() => setAnswers((x) => { const n = [...x]; n[qi] = oi; return n; })} />
@@ -184,7 +184,7 @@ export default function AssignmentPage() {
             const q = questions.find((x) => x.id === r.questionId);
             return (
               <div key={r.questionId} className="q">
-                <h4>{i + 1}. {q?.text}</h4>
+                <h3>{i + 1}. {q?.text}</h3>
                 {q?.options.map((o, oi) => <div key={oi} className={`opt ${oi === r.correctIndex ? "right" : oi === r.yourAnswer ? "wrong" : ""}`}><span>{o}{oi === r.correctIndex ? " ✓" : oi === r.yourAnswer ? " (your answer)" : ""}</span></div>)}
                 {r.explanation ? <p className="hint">{r.explanation}</p> : null}
               </div>

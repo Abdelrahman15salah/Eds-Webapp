@@ -4,14 +4,14 @@ import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { useOwned, type CourseDetail } from "@/lib/academy";
 import { useFetch } from "@/lib/useFetch";
-import { Alert, PageHead, Spinner } from "@/components/ui";
+import { Alert, CardSkeletons, PageHead } from "@/components/ui";
 import CourseCard from "@/components/academy/CourseCard";
 
 // One course the student owns (all of it or some modules), with how far along they are.
 function Mine({ id, modulesOwned }: { id: string; modulesOwned: number | "all" }) {
   const { data } = useFetch<{ course: CourseDetail }>(`/courses/${id}`);
   const progress = useFetch<{ modulesCompleted: number }>(`/courses/${id}/progress`).data;
-  if (!data) return <div className="card" style={{ minHeight: 220 }}><Spinner /></div>;
+  if (!data) return <div className="sk sk-card" />;
   const c = data.course;
   const total = c.modules.length;
   const open = modulesOwned === "all" ? total : modulesOwned;
@@ -28,7 +28,7 @@ export default function LearningPage() {
       </PageHead>
       {error ? <Alert>Could not load your courses.</Alert> : null}
       {loading ? (
-        <div className="center"><Spinner /></div>
+        <CardSkeletons count={3} />
       ) : ids.length === 0 ? (
         <div className="empty">
           <span className="ic"><BookOpen size={28} /></span>

@@ -31,7 +31,7 @@ a.mod:hover { border-color: var(--border-gold); }
 
 /* Assignments */
 .q { display: grid; gap: 0.7rem; padding: 1.2rem; border-radius: var(--radius-md); border: 1px solid var(--border); background: rgb(255 255 255 / 3%); }
-.q h4 { font-size: 1rem; }
+.q h3 { font-size: 1rem; }
 .opt { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--border); cursor: pointer; }
 .opt:hover { border-color: var(--border-gold); }
 .opt:has(input:checked) { border-color: var(--gold); background: rgb(216 180 106 / 8%); }

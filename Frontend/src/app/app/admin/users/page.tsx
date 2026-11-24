@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pencil, Search, ShieldCheck, Users as UsersIcon } from "lucide-react";
 import { api, ApiError, dateTime } from "@/lib/api";
 import { ALL_ROLES, ROLE_HELP } from "@/lib/admin";
@@ -152,7 +153,7 @@ export default function UsersPage() {
                 {data.users.map((u) => (
                   <tr key={u.id}>
                     <td>
-                      <b>{u.name}</b>{u.id === me?.id ? <span className="badge" style={{ marginLeft: 8 }}>You</span> : null}
+                      {u.roles.includes("Student") ? <Link href={`/app/academy/students/${u.id}`} style={{ textDecoration: "underline" }}><b>{u.name}</b></Link> : <b>{u.name}</b>}{u.id === me?.id ? <span className="badge" style={{ marginLeft: 8 }}>You</span> : null}
                       <small>{u.email}{u.emailVerified ? "" : " · not confirmed"}</small>
                     </td>
                     <td><div className="role-chips">{u.roles.map((r) => <span key={r} className={`badge ${r === "SuperAdmin" ? "" : "badge-purple"}`}>{r === "SuperAdmin" ? <ShieldCheck size={11} style={{ marginRight: 4 }} /> : null}{r}</span>)}</div></td>

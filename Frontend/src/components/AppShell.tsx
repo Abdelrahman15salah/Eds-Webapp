@@ -96,8 +96,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="shell">
+      <a href="#main" className="skip">Skip to the content</a>
       <div className="scrim" data-open={open} onClick={() => setOpen(false)} />
-      <aside className="sidebar" data-open={open} aria-label="Main menu">
+      <aside id="side-menu" className="sidebar" data-open={open} aria-label="Main menu">
         <Link href="/app" className="brand" aria-label="EDS home">
           <Image src="/brand/logo-horizontal.webp" alt="Exotic Dental Solutions" width={1000} height={323} style={{ height: 44, width: "auto" }} />
         </Link>
@@ -138,7 +139,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="main">
         <header className="topbar">
-          <button className="icon-btn menu-btn" onClick={() => setOpen((o) => !o)} aria-label={open ? "Close the menu" : "Open the menu"}>
+          <button className="icon-btn menu-btn" onClick={() => setOpen((o) => !o)} aria-label={open ? "Close the menu" : "Open the menu"} aria-expanded={open} aria-controls="side-menu">
             {open ? <X size={18} /> : <Menu size={18} />}
           </button>
           <h1>{title}</h1>
@@ -174,7 +175,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             ) : null}
           </div>
         </header>
-        <div className="content">{children}</div>
+        <main className="content" id="main" tabIndex={-1}>{children}</main>
       </div>
     </div>
   );

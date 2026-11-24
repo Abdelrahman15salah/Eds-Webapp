@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus, Receipt } from "lucide-react";
 import { api, ApiError, dateTime, money } from "@/lib/api";
 import type { Order } from "@/lib/academy";
@@ -95,7 +96,7 @@ function Orders() {
                 {data.orders.map((o) => (
                   <tr key={o.id} style={{ cursor: "pointer" }} onClick={() => setOpen(o)}>
                     <td><button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(o)}>{o.number}</button></td>
-                    <td>{o.user?.name ?? "—"}</td>
+                    <td>{o.user ? <Link href={`/app/academy/students/${o.user.id}`} style={{ textDecoration: "underline" }} onClick={(e) => e.stopPropagation()}>{o.user.name}</Link> : "—"}</td>
                     <td>{money(o.total, o.currency)}</td>
                     <td><span className="badge" style={o.status === "paid" ? { color: "var(--success)", borderColor: "var(--success)" } : undefined}>{o.status === "pending" ? "waiting" : o.status}</span></td>
                     <td>{o.paymentMethod ? label(o.paymentMethod) : "—"}</td>
@@ -156,7 +157,7 @@ function Enrollments() {
               <tbody>
                 {data.enrollments.map((e) => (
                   <tr key={e.id} style={e.status === "revoked" ? { opacity: 0.55 } : undefined}>
-                    <td>{e.user?.name ?? "—"}</td>
+                    <td>{e.user ? <Link href={`/app/academy/students/${e.user.id}`} style={{ textDecoration: "underline" }}>{e.user.name}</Link> : "—"}</td>
                     <td><b>{e.module?.title ?? "Whole course"}</b><br /><small className="hint">{e.course.title}</small></td>
                     <td>{e.source === "grant" ? "Granted" : "Bought"}</td>
                     <td>{e.source === "purchase" && e.currency ? money(e.paidAmount, e.currency) : "—"}</td>

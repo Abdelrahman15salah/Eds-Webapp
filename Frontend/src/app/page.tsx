@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import HeaderActions from "@/components/HeaderActions";
+import ScrollReveal from "@/components/fx/ScrollReveal";
 
 const LAB = [
   "Describe your case on an interactive tooth chart",
@@ -34,6 +35,8 @@ const CONTACT = [
 export default function Landing() {
   return (
     <div className="land">
+      <a href="#main" className="skip">Skip to the content</a>
+      <ScrollReveal />
       <header className="wrap land-head">
         <Link href="/" className="brand" aria-label="Exotic Dental Solutions home">
           <Image src="/brand/logo-horizontal.webp" alt="Exotic Dental Solutions" width={1000} height={323} priority style={{ height: 52, width: "auto" }} />
@@ -43,7 +46,7 @@ export default function Landing() {
         </nav>
       </header>
 
-      <main>
+      <main id="main">
         <section className="wrap hero">
           <Image className="hero-mark" src="/brand/icon.webp" alt="" width={512} height={534} priority />
           <p className="eyebrow">Exotic Dental Solutions</p>
@@ -67,7 +70,7 @@ export default function Landing() {
         </section>
 
         <section className="wrap section" aria-labelledby="what">
-          <div className="section-head">
+          <div className="section-head" data-reveal>
             <p className="eyebrow">What you can do here</p>
             <h2 id="what">
               Two ways to work <span className="gold">with EDS.</span>
@@ -75,7 +78,7 @@ export default function Landing() {
             <p>Sign up once, then choose Lab or Academy from the menu inside the app.</p>
           </div>
           <div className="grid grid-2">
-            <article className="card card-gold service">
+            <article className="card card-gold service" data-reveal data-delay="1">
               <span className="num">01 · LAB</span>
               <h3>Design Solutions</h3>
               <p className="muted">Precision CAD design for crown and bridge, implant prosthetics, mockups, custom abutments, full-arch cases, guides and splints.</p>
@@ -96,7 +99,7 @@ export default function Landing() {
                 </Link>
               </div>
             </article>
-            <article className="card card-gold service">
+            <article className="card card-gold service" data-reveal data-delay="2">
               <span className="num">02 · ACADEMY</span>
               <h3>EDS Academy</h3>
               <p className="muted">Practical, case-driven digital dentistry education built around real workflows, real cases and real skills.</p>
@@ -119,16 +122,16 @@ export default function Landing() {
         </section>
 
         <section className="wrap section" aria-labelledby="how">
-          <div className="section-head">
+          <div className="section-head" data-reveal>
             <p className="eyebrow">How it works</p>
             <h2 id="how">
               Simple from <span className="gold">start to finish.</span>
             </h2>
           </div>
           <ol className="steps">
-            {STEPS.map(([title, text]) => (
-              <li key={title}>
-                <h4>{title}</h4>
+            {STEPS.map(([title, text], i) => (
+              <li key={title} data-reveal data-delay={String(i % 4)}>
+                <h3>{title}</h3>
                 <p>{text}</p>
               </li>
             ))}
@@ -136,7 +139,7 @@ export default function Landing() {
         </section>
 
         <section className="wrap section">
-          <div className="cta-band">
+          <div className="cta-band" data-reveal>
             <p className="eyebrow">Start with EDS</p>
             <h2 style={{ margin: "0.8rem 0 1rem" }}>
               Ready to build <span className="gold">your workflow?</span>

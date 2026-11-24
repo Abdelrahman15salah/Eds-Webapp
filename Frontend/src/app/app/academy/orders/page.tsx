@@ -5,7 +5,7 @@ import { Receipt } from "lucide-react";
 import { dateTime, money } from "@/lib/api";
 import type { Order } from "@/lib/academy";
 import { useFetch } from "@/lib/useFetch";
-import { Alert, PageHead, Spinner } from "@/components/ui";
+import { Alert, PageHead, RowSkeletons } from "@/components/ui";
 
 const TONE: Record<string, { c: string; t: string }> = { paid: { c: "var(--success)", t: "Paid" }, pending: { c: "var(--warn)", t: "Waiting for payment" }, cancelled: { c: "var(--danger)", t: "Cancelled" } };
 
@@ -18,7 +18,7 @@ export default function OrdersPage() {
       </PageHead>
       {error ? <Alert>Could not load your orders.</Alert> : null}
       {loading ? (
-        <div className="center"><Spinner /></div>
+        <RowSkeletons />
       ) : !data || data.orders.length === 0 ? (
         <div className="empty">
           <span className="ic"><Receipt size={28} /></span>

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { FileText, Image as ImageIcon, Plus, Video } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { addMaterial, MATERIAL_ACCEPT, type ManagedMaterial } from "@/lib/teaching";
+import { addMaterial, addVideo, finishVideo, isVideo, MATERIAL_ACCEPT, type ManagedMaterial } from "@/lib/teaching";
 import { useFetch } from "@/lib/useFetch";
 import { Alert, Spinner } from "../ui";
 
@@ -37,7 +37,9 @@ export default function MaterialsTab({ moduleId }: { moduleId: string }) {
 
   const create = () => run(async () => {
     if (!file) throw new Error("Choose a file first.");
-    await addMaterial(moduleId, { title: title.trim() || file.name, description: description.trim(), allowDownload, publish, file }, setPercent);
+    const meta = { title: title.trim() || file.name, description: description.trim(), publish, file };
+    if (isVideo(file)) await addVideo(moduleId, meta, setPercent);
+    else await addMaterial(moduleId, { ...meta, allowDownload }, setPercent);
     setAdding(false);
     setTitle("");
     setDescription("");
@@ -61,11 +63,11 @@ export default function MaterialsTab({ moduleId }: { moduleId: string }) {
           <div style={{ marginTop: "1rem" }}>
             <input ref={picker} type="file" accept={MATERIAL_ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, "")); }} />
             <button type="button" className="btn" onClick={() => picker.current?.click()}>{file ? `${file.name} (${size(file.size)})` : "Choose a file"}</button>
-            <p className="hint" style={{ marginTop: "0.5rem" }}>PDF, images and Office files. Video upload is not available on this screen yet.</p>
+            <p className="hint" style={{ marginTop: "0.5rem" }}>PDF, images, Office files and videos (MP4, MOV, WEBM, up to 500 MB). Videos upload in pieces and can take a few minutes to process.</p>
           </div>
           <label className="field" style={{ marginTop: "1rem" }}><span>Title</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} /></label>
           <label className="field"><span>Description (optional)</span><input className="input" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} /></label>
-          <label className="check" style={{ marginBottom: "0.6rem" }}><input type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Let students download the file</label>
+          {file && isVideo(file) ? null : <label className="check" style={{ marginBottom: "0.6rem" }}><input type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Let students download the file</label>}
           <label className="check" style={{ marginBottom: "1rem" }}><input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} /> Publish right away</label>
           {busy && percent > 0 ? <div className="bar" style={{ marginBottom: "1rem" }}><i style={{ width: `${percent}%` }} /></div> : null}
           <div className="row">
@@ -94,6 +96,7 @@ export default function MaterialsTab({ moduleId }: { moduleId: string }) {
                   </small>
                 </div>
                 <div className="mod-side">
+                  {m.kind === "video" && m.uploadStatus !== "ready" ? <button type="button" className="btn btn-sm" disabled={busy} onClick={() => run(async () => { if (!(await finishVideo(m.id))) throw new Error("The video is still being processed. Try again in a minute."); })}>Check again</button> : null}
                   <span className="badge" style={m.status === "published" && m.uploadStatus === "ready" ? { color: "var(--success)", borderColor: "var(--success)" } : undefined}>{m.uploadStatus !== "ready" ? m.uploadStatus : m.status}</span>
                   {!archived && m.uploadStatus === "ready" ? (
                     <button type="button" className="btn btn-sm" disabled={busy} onClick={() => patch(m.id, { status: m.status === "published" ? "draft" : "published" })}>{m.status === "published" ? "Unpublish" : "Publish"}</button>

@@ -9,6 +9,8 @@ import { openapi } from "./docs/openapi.js";
 import { config } from "./config/env.js";
 import authRoutes from "./routes/auth.routes.js";
 import devStorageRoutes from "./routes/devStorage.routes.js";
+import studentRoutes from "./routes/student.routes.js";
+import devVideoRoutes from "./routes/devVideo.routes.js";
 import publicRoutes from "./routes/public.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import courseRoutes from "./routes/course.routes.js";
@@ -63,7 +65,7 @@ export const createApp = () => {
     }),
   );
   // A Lab case (many restoration groups plus notes) is larger than the 10 KB default. This parser must come first.
-  app.use(["/lab", "/public/lab"], express.json({ limit: "64kb" }));
+  app.use(["/lab", "/public/lab", "/assignments", "/modules"], express.json({ limit: "64kb" })); // long quizzes are bigger than 10 KB too
   app.use(express.json({ limit: "10kb" }));
   app.use(cookieParser());
 
@@ -83,6 +85,7 @@ export const createApp = () => {
   app.use("/auth", authRoutes);
   // Development only: real upload and download against the in-memory fake storage (see scripts/dev-memory.js).
   if (!config.isProd && process.env.FAKE_STORAGE_BASE !== undefined) app.use("/fake-storage", devStorageRoutes);
+  if (!config.isProd && process.env.FAKE_STORAGE_BASE !== undefined) app.use("/fake-video/tusupload", devVideoRoutes);
   app.use("/public", publicRoutes);
   app.use("/users", userRoutes);
   app.use("/courses", courseRoutes);
@@ -99,6 +102,7 @@ export const createApp = () => {
   app.use("/payments", paymentRoutes);
   app.use("/lab", labRoutes);
   app.use("/enrollments", enrollmentRoutes);
+  app.use("/students", studentRoutes);
   app.use("/settings", settingsRoutes);
   app.use("/admin", adminRoutes);
   app.use("/analytics", analyticsRoutes);

@@ -6,7 +6,7 @@ import { FilePlus2, FileStack, Search } from "lucide-react";
 import { dateTime, money } from "@/lib/api";
 import { useFetch } from "@/lib/useFetch";
 import { nextStep, type LabCase } from "@/lib/lab";
-import { Alert, PageHead, Spinner } from "@/components/ui";
+import { Alert, PageHead, RowSkeletons } from "@/components/ui";
 import { StatusBadge } from "@/components/lab/Status";
 
 const FILTERS = [
@@ -60,7 +60,7 @@ export default function CasesPage() {
 
       {error ? <Alert>Could not load your cases. Please refresh.</Alert> : null}
       {loading ? (
-        <div className="center"><Spinner /></div>
+        <RowSkeletons />
       ) : !data || data.cases.length === 0 ? (
         <div className="empty">
           <span className="ic"><FileStack size={28} /></span>

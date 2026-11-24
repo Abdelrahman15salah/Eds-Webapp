@@ -64,7 +64,7 @@ export default function GradeSubmissionPage() {
       <div className="page-head" style={{ marginBottom: 0 }}>
         <p className="eyebrow">Attempt {s.attemptNo}</p>
         <h2 style={{ marginTop: "0.5rem" }}>{asg?.title ?? "Submission"}</h2>
-        <p>{s.student ? `${s.student.name} (${s.student.email})` : ""}{s.submittedAt ? ` · handed in ${dateTime(s.submittedAt)}` : ""}{s.late ? " · late" : ""}</p>
+        <p>{s.student ? <><Link href={`/app/academy/students/${s.student.id}`} style={{ textDecoration: "underline" }}>{s.student.name}</Link> ({s.student.email})</> : null}{s.submittedAt ? ` · handed in ${dateTime(s.submittedAt)}` : ""}{s.late ? " · late" : ""}</p>
       </div>
       {problem ? <Alert>{problem}</Alert> : null}
       {saved ? <Alert kind="ok"><CheckCircle2 size={16} style={{ display: "inline", verticalAlign: "-3px" }} /> Grade saved and the student was told.</Alert> : null}

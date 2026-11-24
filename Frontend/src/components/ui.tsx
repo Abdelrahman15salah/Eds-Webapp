@@ -9,8 +9,8 @@ export function Field({ label, hint, error, ...props }: { label: string; hint?: 
   return (
     <label className="field" htmlFor={id}>
       <span>{label}</span>
-      <input id={id} className="input" aria-invalid={error ? true : undefined} {...props} />
-      {error ? <small style={{ color: "var(--danger)" }}>{error}</small> : hint ? <small className="hint">{hint}</small> : null}
+      <input id={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${id}-note` : undefined} {...props} />
+      {error ? <small id={`${id}-note`} role="alert" style={{ color: "var(--danger)" }}>{error}</small> : hint ? <small id={`${id}-note`} className="hint">{hint}</small> : null}
     </label>
   );
 }
@@ -52,6 +52,23 @@ export function PageHead({ eyebrow, title, children }: { eyebrow?: string; title
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
       <h2>{title}</h2>
       {children ? <p>{children}</p> : null}
+    </div>
+  );
+}
+
+// Grey placeholders that shimmer while a list loads, so the page keeps its shape instead of jumping.
+export function CardSkeletons({ count = 6 }: { count?: number }) {
+  return (
+    <div className="courses" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: count }, (_, i) => <div key={i} className="sk sk-card" />)}
+    </div>
+  );
+}
+
+export function RowSkeletons({ count = 4 }: { count?: number }) {
+  return (
+    <div className="list" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: count }, (_, i) => <div key={i} className="sk sk-row" />)}
     </div>
   );
 }

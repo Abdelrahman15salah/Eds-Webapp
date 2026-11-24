@@ -67,10 +67,16 @@ export const sectionOf = (pathname: string): Section | null => {
   return m ? (m[1] as Section) : null;
 };
 
+// Pages that belong to a menu item without living under its address.
+const ALIASES: [string, string][] = [["/app/academy/students", "/app/academy/teaching"]];
+
 export const findNavItem = (pathname: string) => {
   const section = sectionOf(pathname);
   if (!section) return null;
   const clean = pathname.replace(/\/+$/, "");
-  const item = [...NAV[section]].sort((a, b) => b.href.length - a.href.length).find((i) => clean === i.href || clean.startsWith(i.href + "/"));
+  const alias = ALIASES.find(([from]) => clean === from || clean.startsWith(from + "/"));
+  const target = alias ? alias[1] : clean;
+  // The section's first item (Overview) matches only its own page, so it does not light up for every sub-page.
+  const item = [...NAV[section]].sort((a, b) => b.href.length - a.href.length).find((i) => target === i.href || (i.href !== `/app/${section}` && target.startsWith(i.href + "/")));
   return item ? { section, item } : null;
 };

@@ -15,7 +15,7 @@ export const fakeVideo = {
     const expires = Math.floor(Date.now() / 1000) + expiresIn;
     return {
       type: "tus",
-      endpoint: "https://fake-video.local/tusupload",
+      endpoint: process.env.FAKE_STORAGE_BASE !== undefined ? "/fake-video/tusupload" : "https://fake-video.local/tusupload",
       headers: { AuthorizationSignature: "fake", AuthorizationExpire: String(expires), VideoId: videoId, LibraryId: "fake" },
       expiresAt: new Date(expires * 1000),
     };
