@@ -143,3 +143,6 @@ dist
 .svelte-kit
 
 # End of https://www.toptal.com/developers/gitignore/api/node
+# Database credentials must never be committed
+atlas-credentials.env
+*credentials*.env
