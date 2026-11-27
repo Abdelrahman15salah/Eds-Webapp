@@ -29,6 +29,8 @@ Test accounts (password for all: `Passw0rdOk`):
 
 Change the port with `DEV_PORT`, and the website address it trusts with `DEV_FRONTEND_URL`.
 
+To try file storage and video for real while keeping the throwaway database, set `DEV_REAL_DRIVERS` to `storage`, `video` or `storage,video` (PowerShell: `$env:DEV_REAL_DRIVERS = "storage,video"`). Those drivers are then taken from `.env` instead of being faked. Email and payments stay fake. See "Testing with a real video" in `STORAGE.md`.
+
 ### Demo data
 
 With `dev:memory` running, in a second terminal:

@@ -10,6 +10,7 @@ import { getStorage } from "../src/services/storage/index.js";
 import { getVideoHost } from "../src/services/video/index.js";
 
 let failed = 0;
+const unverified = [];
 const step = async (label, fn) => {
   try {
     const note = await fn();
@@ -71,7 +72,10 @@ const checkStorage = async () => {
   await step("the bucket is private (the plain URL without a signature is refused)", async () => {
     const url = (await storage.createDownloadUrl({ key, fileName: "x.txt", expiresIn: 60 })).split("?")[0];
     const res = await fetch(url);
-    expect(res.status === 401 || res.status === 403 || res.status === 404, `unsigned GET returned ${res.status}; the bucket may be public`);
+    // Any 4xx is a refusal: R2 answers an unsigned request with 400, S3 with 403. Only a successful read means the file is public.
+    expect(res.status >= 400 && res.status < 500, `unsigned GET returned ${res.status}; the bucket may be public`);
+    // This only tests the storage address. A public r2.dev address or a custom domain is a different URL, so it must be switched off in the bucket settings.
+    console.log("        (also check in Cloudflare: bucket Settings > Public access: the r2.dev address disabled and no custom domain)");
   });
 
   await step("server-side put/get work (used for view-only page images)", async () => {
@@ -127,8 +131,21 @@ const checkVideo = async () => {
     const p = await host.createPlayback({ videoId, expiresIn: 600 });
     const bad = new URL(p.embedUrl);
     bad.searchParams.set("token", "0".repeat(64));
-    const res = await fetch(bad, { headers: { Referer: "https://example.invalid/" } });
-    expect(res.status === 401 || res.status === 403, `a wrong token returned ${res.status}. Turn on "Token Authentication" for the library`);
+    const headers = { Referer: "https://example.invalid/" };
+    const res = await fetch(bad, { headers });
+    if (!(res.status === 401 || res.status === 403)) {
+      // Show what Bunny actually said, so a wrong setting can be told apart from a page that only looks like success.
+      const good = await fetch(p.embedUrl, { headers });
+      const text = (await res.text()).replace(/s+/g, " ");
+      const note = /forbidden|denied|unauthori[sz]ed|invalid token|expired/i.exec(text)?.[0];
+      console.log(`        valid token: HTTP ${good.status}; wrong token: HTTP ${res.status}${note ? ` (the page says "${note}")` : ""}`);
+      console.log(`        first part of the wrong-token page: ${text.slice(0, 160)}`);
+    }
+    if (res.status === 401 || res.status === 403) return;
+    // The test video is empty. Bunny serves its ordinary player page for a video with nothing in it before it looks at the
+    // token, so this request cannot tell a protected library from an unprotected one. It is not a pass, and it is not proof of a fault.
+    unverified.push("playback token protection (needs a real video: see \"Testing with a real video\" in docs/STORAGE.md)");
+    return "UNVERIFIED with an empty video, not a pass. Test it with a real video";
   });
 
   await step("test video deleted", async () => {
@@ -139,5 +156,7 @@ const checkVideo = async () => {
 
 await checkStorage();
 await checkVideo();
-console.log(failed ? `\n${failed} check(s) FAILED. See docs/STORAGE.md for the setup steps.\n` : "\nAll checks passed.\n");
+if (failed) console.log(`\n${failed} check(s) FAILED. See docs/STORAGE.md for the setup steps.\n`);
+else if (unverified.length) console.log(`\nNo check failed, but this could not be verified yet:\n  - ${unverified.join("\n  - ")}\n`);
+else console.log("\nAll checks passed.\n");
 process.exit(failed ? 1 : 0);

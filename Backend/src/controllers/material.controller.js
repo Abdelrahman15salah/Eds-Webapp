@@ -46,6 +46,10 @@ export const listMaterials = async (req, res) => {
   const filter = { module: mod._id };
   if (!rights.manage) Object.assign(filter, { status: "published", uploadStatus: "ready" });
   const materials = await Material.find(filter).sort({ order: 1, _id: 1 });
+  // A video that was still being processed when last looked at is checked again now. Students cannot open a video that is
+  // "preparing", so without this nothing would ever look again and it would stay "preparing" forever. A failing host never breaks the list.
+  const waiting = materials.filter((m) => m.kind === "video" && m.uploadStatus === "ready" && !["ready", "failed"].includes(m.video?.status));
+  await Promise.allSettled(waiting.slice(0, 10).map(refreshVideo));
   res.json({ success: true, data: { materials: materials.map(publicMaterial) } });
 };
 

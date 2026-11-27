@@ -61,7 +61,7 @@ Materials are archived, never deleted. Only an unverified upload can be discarde
 
 ## Setting up Cloudflare R2
 
-1. Create an R2 bucket. Keep it **private** (no public access, no custom public domain).
+1. Create an R2 bucket. Keep it **private** (no public access, no custom public domain). In the bucket settings, leave the **r2.dev public address disabled** and add no custom domain. (`npm run check:storage` can only test the storage address, which answers an unsigned request with 400; it cannot see a public r2.dev address.)
 2. Create an API token with Object Read and Write on that bucket only. Note the account id, access key id and secret.
 3. Add a CORS policy to the bucket so browsers can upload and download from your site:
 
@@ -125,3 +125,30 @@ The host may still be processing the video when step 3 happens. That is not an e
 `npm run dev:memory` serves a tiny stand-in for Bunny's upload endpoint at `/fake-video/tusupload` (see `DEVELOPMENT.md`). It marks the video ready as soon as all bytes arrive. Playback itself cannot be tried without a real video host, because the fake player link points nowhere.
 
 Still unproven against a real Bunny library: the TUS headers and signature, processing status codes and playback links. `npm run check:storage` covers the server side; the browser upload needs one real test after the account exists.
+
+## Testing with a real video
+
+`npm run check:storage` creates an **empty** test video. Bunny shows its ordinary player page for an empty video before it looks at the token, so the check cannot judge the playback protection and reports it as **UNVERIFIED** (not a pass, not a failure). Prove it once with a real video, through the real website:
+
+1. Start the API with the real R2 and Bunny drivers but the throwaway database (nothing is saved except the files and the video you upload):
+
+   ```powershell
+   cd Backend
+   $env:DEV_REAL_DRIVERS = "storage,video"
+   npm run dev:memory
+   node scripts/seed-demo.js     # in a second terminal; uploads a small PDF to your real bucket
+   ```
+
+   Start the website as usual (`npm run dev` in `Frontend`). The R2 CORS policy must allow `http://localhost:3000`.
+
+2. Sign in as `instructor@eds.test`, open **My Modules**, the first module, **Materials**, **Add material**, and choose a short video (a phone clip of a few MB is enough). It uploads straight to Bunny. Bunny then encodes it, which takes from seconds to a couple of minutes: press **Check again** until it is ready, and publish it.
+3. Sign in as `student@eds.test` (owns that module), open **My Learning**, the module, and press **Watch**. The video should play with the faint name watermark. Also open the seeded PDF: its pages should load (this proves R2 from the browser, including CORS).
+4. Prove the protection, with the browser's developer tools open on the network tab:
+   - Copy the player address (`https://iframe.mediadelivery.net/embed/<library>/<video>?token=…&expires=…`) into a new tab: it plays, because the token is valid.
+   - Change any character of `token=` and reload: it must **refuse** to play. If it still plays, token authentication is not active.
+   - Remove `?token=…&expires=…` entirely: it must refuse.
+   - Open `https://iframe.mediadelivery.net/play/<library>/<video>` (the "direct play" address): it must refuse. If it plays, turn **Enable direct play** off in the library's security settings.
+   If an upload seems to have vanished, `npm run check:video` lists what is really in your Bunny library (status, stored size, encoding progress) without changing anything.
+5. Delete the test video in the Bunny dashboard and the test objects in the bucket if you want a clean account.
+
+Costs are tiny (one short video and a few kilobytes), but this is real money and real data: use a clip you do not mind being stored on Bunny.

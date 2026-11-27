@@ -315,6 +315,24 @@ describe("videos", () => {
     expect((await bad({ mimeType: "video/webm" })).body.error.code).toBe("MIME_MISMATCH");
   });
 
+  it("the list of materials notices when the host has finished processing a video", async () => {
+    const res = await api("post", `/modules/${mod.id}/materials`, "ivy", videoBody());
+    const id = res.body.data.material.id;
+    const videoId = res.body.data.upload.headers.VideoId;
+    fakeVideo.setStatus(videoId, "processing");
+    await api("post", `/materials/${id}/complete`, "ivy");
+    await api("patch", `/materials/${id}`, "ivy", { status: "published" });
+    await grant(sara._id, mod.id);
+
+    // the student sees a video that is still being prepared...
+    const early = await api("get", `/modules/${mod.id}/materials`, "sara");
+    expect(early.body.data.materials[0].video.status).toBe("processing");
+    // ...and as soon as the host is done, simply opening the list shows it as ready (no one has to press anything)
+    fakeVideo.setStatus(videoId, "ready", 90);
+    const later = await api("get", `/modules/${mod.id}/materials`, "sara");
+    expect(later.body.data.materials[0].video).toEqual({ status: "ready", durationSec: 90 });
+  });
+
   it("complete needs the host to have the file; playback waits for processing, then returns a signed embed", async () => {
     const res = await api("post", `/modules/${mod.id}/materials`, "ivy", videoBody());
     const id = res.body.data.material.id;

@@ -7,6 +7,9 @@ dotenv.config();
 import { MongoMemoryServer } from "mongodb-memory-server";
 
 const mongod = await MongoMemoryServer.create();
+// DEV_REAL_DRIVERS=storage,video keeps the real Cloudflare R2 / Bunny drivers from .env (the database is still the throwaway one).
+// Use it to try uploads and video playback for real. Everything else stays fake.
+const real = new Set((process.env.DEV_REAL_DRIVERS || "").split(",").map((x) => x.trim()).filter(Boolean));
 Object.assign(process.env, {
   MONGODB_URI: mongod.getUri(),
   PORT: process.env.DEV_PORT || "4000",
@@ -15,12 +18,11 @@ Object.assign(process.env, {
   CORS_ORIGINS: process.env.DEV_FRONTEND_URL || "http://localhost:3000",
   FRONTEND_SUCCESS_PATH: "/app",
   FRONTEND_LOGIN_PATH: "/signin",
-  STORAGE_DRIVER: "fake",
-  FAKE_STORAGE_BASE: "", // browser uploads and downloads work against the in-memory storage
-  VIDEO_DRIVER: "fake",
   MAIL_DRIVER: "fake",
   PAYMENT_ONLINE_DRIVER: "fake",
   PAYMENT_PAYPAL_DRIVER: "fake",
+  ...(real.has("storage") ? {} : { STORAGE_DRIVER: "fake", FAKE_STORAGE_BASE: "" }), // fake: uploads and downloads work against the in-memory storage
+  ...(real.has("video") ? {} : { VIDEO_DRIVER: "fake" }),
   LOGIN_RATE_LIMIT_MAX: "1000",
   AUTH_RATE_LIMIT_MAX: "1000",
   MAIL_RATE_LIMIT_MAX: "1000",
