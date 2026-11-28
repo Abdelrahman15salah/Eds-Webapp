@@ -119,13 +119,15 @@ export const mySessions = async (req, res) => {
   const filter = courseIds.has(null) ? {} : { $or: [{ module: { $in: [...moduleIds] } }, { course: { $in: [...courseIds] } }] };
   if (when === "upcoming") filter.startsAt = { $gte: now };
   if (when === "past") filter.startsAt = { $lt: now };
-  const sessions = await Session.find(filter).sort({ startsAt: when === "past" ? -1 : 1 }).limit(limit);
-  // Students only see sessions of published modules.
-  let visible = sessions;
-  if (!hasRole(user, "SuperAdmin") && !hasRole(user, "Instructor")) {
-    const published = new Set((await Module.find({ _id: { $in: sessions.map((s) => s.module) }, status: "published" }).select("_id")).map((m) => String(m._id)));
-    visible = sessions.filter((s) => published.has(String(s.module)));
-  }
+  const students = !hasRole(user, "SuperAdmin") && !hasRole(user, "Instructor");
+  // The sessions and the list of published modules do not depend on each other, so they are fetched together.
+  const [sessions, published] = await Promise.all([
+    Session.find(filter).sort({ startsAt: when === "past" ? -1 : 1 }).limit(limit),
+    // Students only see sessions of published modules.
+    students ? Module.find({ status: "published", $or: [{ _id: { $in: [...moduleIds] } }, { course: { $in: [...courseIds] } }] }).select("_id") : null,
+  ]);
+  const ok = published ? new Set(published.map((m) => String(m._id))) : null;
+  const visible = ok ? sessions.filter((x) => ok.has(String(x.module))) : sessions;
   res.json({ success: true, data: { sessions: visible.map(publicSession) } });
 };
 

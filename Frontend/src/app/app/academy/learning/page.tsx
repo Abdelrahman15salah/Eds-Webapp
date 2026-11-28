@@ -2,21 +2,9 @@
 
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
-import { useOwned, type CourseDetail } from "@/lib/academy";
-import { useFetch } from "@/lib/useFetch";
+import { useOwned } from "@/lib/academy";
 import { Alert, CardSkeletons, PageHead } from "@/components/ui";
-import CourseCard from "@/components/academy/CourseCard";
-
-// One course the student owns (all of it or some modules), with how far along they are.
-function Mine({ id, modulesOwned }: { id: string; modulesOwned: number | "all" }) {
-  const { data } = useFetch<{ course: CourseDetail }>(`/courses/${id}`);
-  const progress = useFetch<{ modulesCompleted: number }>(`/courses/${id}/progress`).data;
-  if (!data) return <div className="sk sk-card" />;
-  const c = data.course;
-  const total = c.modules.length;
-  const open = modulesOwned === "all" ? total : modulesOwned;
-  return <CourseCard c={c} href={`/app/academy/learning/${c.id}`} badge={`${progress?.modulesCompleted ?? 0} of ${open} modules done`} />;
-}
+import MyCourseCard from "@/components/academy/MyCourseCard";
 
 export default function LearningPage() {
   const { owned, loading, error } = useOwned();
@@ -39,7 +27,7 @@ export default function LearningPage() {
       ) : (
         <div className="courses">
           {ids.map((id) => (
-            <Mine key={id} id={id} modulesOwned={owned.fullCourses.has(id) ? "all" : owned.enrollments.filter((e) => e.course.id === id && e.scope === "module").length} />
+            <MyCourseCard key={id} id={id} modulesOwned={owned.fullCourses.has(id) ? "all" : owned.enrollments.filter((e) => e.course.id === id && e.scope === "module").length} />
           ))}
         </div>
       )}

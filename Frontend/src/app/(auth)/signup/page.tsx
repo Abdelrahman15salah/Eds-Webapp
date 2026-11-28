@@ -48,7 +48,7 @@ export default function SignUpPage() {
     return (
       <AuthShell eyebrow="One last step" title="Check your email">
         <div className="card card-gold" style={{ textAlign: "center" }}>
-          <MailCheck size={40} color="var(--gold)" style={{ margin: "0 auto 1rem" }} />
+          <MailCheck size={40} color="var(--gold-ink)" style={{ margin: "0 auto 1rem" }} />
           <p>
             We sent a confirmation link to <b>{email.trim()}</b>. Click it to activate your account, then sign in.
           </p>
@@ -59,7 +59,7 @@ export default function SignUpPage() {
             ) : (
               <>
                 Nothing arrived?{" "}
-                <button type="button" onClick={resend} style={{ background: "none", border: 0, padding: 0, color: "var(--gold-light)", textDecoration: "underline", cursor: "pointer" }}>
+                <button type="button" onClick={resend} style={{ background: "none", border: 0, padding: 0, color: "var(--gold-ink-2)", textDecoration: "underline", cursor: "pointer" }}>
                   Send it again
                 </button>
               </>

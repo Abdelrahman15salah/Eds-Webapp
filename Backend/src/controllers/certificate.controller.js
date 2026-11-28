@@ -10,7 +10,7 @@ import { hasModuleAccess } from "../services/enrollment.service.js";
 import { assertManage, materialRights } from "../services/material.service.js";
 import { recordAudit } from "../services/audit.service.js";
 import { audienceOfModule } from "../services/notification.service.js";
-import { moduleProgress } from "../services/assignment.service.js";
+import { moduleProgressForUsers } from "../services/assignment.service.js";
 import {
   ISSUING_KEY,
   approveCertificate,
@@ -167,12 +167,11 @@ export const listStudents = async (req, res) => {
   const mod = await loadManagedModule(req.user, req.params.id);
   const ids = (await audienceOfModule(mod, { instructors: false })).map((u) => u._id);
   const users = await User.find({ _id: { $in: ids } }).select("userName email").sort({ userName: 1 });
-  const students = await Promise.all(
-    users.map(async (u) => {
-      const p = await moduleProgress(u._id, mod._id);
-      return { student: { id: String(u._id), name: u.userName, email: u.email }, required: p.required, passed: p.passed, markedComplete: p.markedComplete, completed: p.completed };
-    }),
-  );
+  const progress = await moduleProgressForUsers(users.map((u) => u._id), mod._id);
+  const students = users.map((u) => {
+    const p = progress.get(String(u._id));
+    return { student: { id: String(u._id), name: u.userName, email: u.email }, required: p.required, passed: p.passed, markedComplete: p.markedComplete, completed: p.completed };
+  });
   res.json({ success: true, data: { students } });
 };
 

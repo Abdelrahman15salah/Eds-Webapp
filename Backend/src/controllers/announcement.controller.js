@@ -73,6 +73,9 @@ export const createAnnouncement = async (req, res) => {
 };
 
 export const listAnnouncements = async (req, res) => {
+  // A student's access and the course's modules do not depend on the course loading, so they are fetched while it loads.
+  const early = !isStaff(req.user) && /^[a-f\d]{24}$/i.test(req.params.id) ? Promise.all([getCourseAccess(req.user._id, req.params.id), Module.find({ course: req.params.id }).select("_id")]) : null;
+  early?.catch(() => {}); // unused if the course does not exist
   const course = await loadCourseFor(req.user, req.params.id);
   const { moduleId, status, page, limit } = listAnnouncementsQuery.parse(req.query);
   const filter = { course: course._id, status };
@@ -80,11 +83,11 @@ export const listAnnouncements = async (req, res) => {
   if (isStaff(req.user)) {
     if (moduleId) filter.module = moduleId;
   } else {
-    const access = await getCourseAccess(req.user._id, course._id);
+    const [access, courseModules] = await (early ?? Promise.all([getCourseAccess(req.user._id, course._id), Module.find({ course: course._id }).select("_id")]));
     if (!access.full && !access.moduleIds.length) throw forbidden("Enroll in this course to read its announcements", "ACCESS_DENIED");
     if (status !== "published") throw forbidden("Not allowed", "FORBIDDEN");
     // course-wide announcements, plus those of modules the student owns
-    const ownedModules = access.full ? (await Module.find({ course: course._id }).select("_id")).map((m) => String(m._id)) : access.moduleIds;
+    const ownedModules = access.full ? courseModules.map((m) => String(m._id)) : access.moduleIds;
     filter.$or = [{ module: { $exists: false } }, { module: null }, { module: { $in: ownedModules } }];
     if (moduleId) filter.module = moduleId;
   }

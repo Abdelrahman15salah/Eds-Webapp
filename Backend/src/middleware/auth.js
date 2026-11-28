@@ -1,4 +1,5 @@
 import { User } from "../models/User.model.js";
+import { cachedUser, rememberUser } from "../utils/userCache.js";
 import { COOKIE, safeEqual } from "../utils/cookies.js";
 import { forbidden, unauthorized } from "../utils/AppError.js";
 import { verifyAccessToken } from "../utils/tokens.js";
@@ -16,7 +17,14 @@ export const authenticate = async (req, res, next) => {
   const token = extractAccessToken(req);
   if (!token) throw unauthorized("Authentication required", "TOKEN_MISSING");
   const payload = verifyAccessToken(token);
-  const user = await User.findById(payload.sub);
+  // The user comes from a short-lived memory of recent lookups when possible. Each request still gets its own document.
+  let raw = cachedUser(payload.sub);
+  if (!raw) {
+    raw = await User.findById(payload.sub).lean();
+    if (raw) rememberUser(payload.sub, raw);
+  }
+  // The projection says the password and Google id were not loaded (they are never selected here), so saving this document does not try to validate it.
+  const user = raw ? User.hydrate(raw, { password: 0, googleId: 0 }) : null;
   if (!user || !user.isActive) throw unauthorized("Invalid token", "TOKEN_INVALID");
   // Password change / logout-everywhere / deactivation bump tokenVersion.
   if ((payload.tv ?? 0) !== (user.tokenVersion ?? 0)) {

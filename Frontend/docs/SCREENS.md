@@ -4,6 +4,8 @@ Every page of the website, who can open it, and what it does. The menu items liv
 
 Pages under `/app` need a session. A signed-out visitor is sent to `/signin?next=…` and brought back after signing in.
 
+On screens 1480 px wide or more every page under `/app` also shows a side panel ("At a glance") with what needs you, what is coming up and your latest notifications; see `DESIGN.md`. Light and dark mode are available everywhere with the sun/moon button.
+
 ## Public
 
 | Address | What it is |

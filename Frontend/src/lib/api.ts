@@ -13,6 +13,8 @@ export class ApiError extends Error {
   }
 }
 
+import { forgetAll, shared } from "./fetchCache";
+
 type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown };
 
 const csrfToken = () => {
@@ -45,7 +47,10 @@ async function send<T>(path: string, { method = "GET", body }: Options, canRenew
   } catch {
     /* not JSON */
   }
-  if (res.ok && json?.success !== false) return json?.data as T;
+  if (res.ok && json?.success !== false) {
+    if (method !== "GET") forgetAll(); // the person changed something: whatever was remembered may be out of date
+    return json?.data as T;
+  }
   if (res.status === 401 && canRenew && !NO_RENEW.includes(path)) {
     if (await renewSession()) return send<T>(path, { method, body }, false);
     if (typeof window !== "undefined") window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
@@ -54,7 +59,7 @@ async function send<T>(path: string, { method = "GET", body }: Options, canRenew
 }
 
 export const api = {
-  get: <T>(path: string) => send<T>(path, {}, true),
+  get: <T>(path: string) => shared<T>(path, () => send<T>(path, {}, true)), // the same path asked for twice at once is one request
   post: <T>(path: string, body?: unknown) => send<T>(path, { method: "POST", body: body ?? {} }, true),
   put: <T>(path: string, body?: unknown) => send<T>(path, { method: "PUT", body }, true),
   patch: <T>(path: string, body?: unknown) => send<T>(path, { method: "PATCH", body }, true),

@@ -12,12 +12,12 @@ const jobs = [
   // logos (transparent)
   ["New Logo/EDS Horizontal Simple.png", "logo-horizontal.webp", { width: 1000 }, { quality: 90 }],
   ["New Logo/EDS Horizontal Transparent.png", "logo-full.webp", { width: 1600 }, { quality: 90 }],
-  ["New Logo/EDS Icon New Transparent.png", "icon.webp", { width: 512 }, { quality: 90 }],
+  ["New Logo/EDS Icon New Transparent.png", "icon.webp", { width: 512 }, { quality: 82 }],
   ["New Logo/EDS Academy New Transparent.png", "logo-academy.webp", { width: 640 }, { quality: 90 }],
   // backgrounds
   ["BackGrounds/Presentations.png", "bg-hero.webp", { width: 2400 }, { quality: 78 }],
-  ["BackGrounds/Golden Orbit Nebula Backdrop.png", "bg-nebula.webp", {}, { quality: 82 }],
-  ["BackGrounds/Violet Space Horizon and Gold Arcs-2.png", "bg-horizon.webp", {}, { quality: 82 }],
+  ["BackGrounds/Golden Orbit Nebula Backdrop.png", "bg-nebula.webp", { width: 1000 }, { quality: 62 }],
+  ["BackGrounds/Violet Space Horizon and Gold Arcs-2.png", "bg-horizon.webp", { width: 600 }, { quality: 60 }], // sits behind the sidebar under a dark veil, so it can be small
 ];
 
 for (const [from, to, resize, webp] of jobs) {

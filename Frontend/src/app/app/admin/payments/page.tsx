@@ -92,7 +92,7 @@ function PaymentsPage() {
                     </div>
                     <div className="hint">
                       For{" "}
-                      {p.labCaseId ? <Link href={`/app/admin/lab-cases/${p.labCaseId}`} style={{ color: "var(--gold-light)", textDecoration: "underline" }}>a lab case</Link> : "a course order"}
+                      {p.labCaseId ? <Link href={`/app/admin/lab-cases/${p.labCaseId}`} style={{ color: "var(--gold-ink-2)", textDecoration: "underline" }}>a lab case</Link> : "a course order"}
                     </div>
                   </div>
                   <span className="badge" style={p.status === "succeeded" ? { color: "var(--success)", borderColor: "var(--success)" } : undefined}>{label(p.status)}</span>

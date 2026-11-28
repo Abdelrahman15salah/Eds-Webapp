@@ -362,7 +362,7 @@ export default function CaseForm() {
                     <small>
                       Send a physical item to my clinic.{" "}
                       {physicalDelivery && addr && !addr.address ? (
-                        <Link href="/app/lab/address" target="_blank" style={{ color: "var(--gold-light)", textDecoration: "underline" }}>
+                        <Link href="/app/lab/address" target="_blank" style={{ color: "var(--gold-ink-2)", textDecoration: "underline" }}>
                           Add your delivery address
                         </Link>
                       ) : null}

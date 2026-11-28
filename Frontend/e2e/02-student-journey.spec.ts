@@ -56,7 +56,7 @@ test.describe.serial("a student's journey", () => {
 
   test("sees the live session and can join it", async ({ page }) => {
     await page.goto("/app/academy/sessions");
-    await expect(page.getByText("Live: preparation Q&A")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Live: preparation Q&A")).toBeVisible(); // the side panel lists it too
     await expect(page.getByRole("link", { name: "Join" })).toHaveAttribute("href", /meet\.example\.com/);
   });
 

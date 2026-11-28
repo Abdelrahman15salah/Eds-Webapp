@@ -144,7 +144,7 @@ function AssignCard({ c, reload }: { c: StaffCase; reload: () => void }) {
     <section className="card">
       <p className="eyebrow">Designer</p>
       <p style={{ margin: "0.7rem 0" }}>
-        <UserCheck size={16} style={{ display: "inline", verticalAlign: "-3px", marginRight: 6 }} color="var(--gold)" />
+        <UserCheck size={16} style={{ display: "inline", verticalAlign: "-3px", marginRight: 6 }} color="var(--gold-ink)" />
         {c.assignedTo?.name ? <b>{c.assignedTo.name}</b> : <span className="muted">Not assigned yet</span>}
       </p>
       {error ? <Alert>{error}</Alert> : null}
@@ -270,7 +270,7 @@ function DeliveryCard({ c, reload }: { c: StaffCase; reload: () => void }) {
     <section className="card">
       <p className="eyebrow">Delivery</p>
       <div className="row" style={{ margin: "0.7rem 0" }}>
-        <Truck size={18} color="var(--gold)" />
+        <Truck size={18} color="var(--gold-ink)" />
         <b>{DELIVERY_LABEL[c.delivery.status]}</b>
         {c.delivery.tracking ? <span className="muted">· {c.delivery.tracking}</span> : null}
       </div>

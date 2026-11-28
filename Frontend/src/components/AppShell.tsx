@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import Logo from "./Logo";
+import ThemeToggle from "./ThemeToggle";
+import Rail from "./Rail";
+import { useMedia } from "@/lib/media";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, LogOut, Menu, UserCircle2, X } from "lucide-react";
 import { useAuth, type Role } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { SECTIONS, findNavItem, sectionOf, visibleNav, visibleSections, type Section } from "@/lib/nav";
-import { Spinner } from "./ui";
+import { RowSkeletons } from "./ui";
 
 const STORAGE_KEY = "eds.section";
 
@@ -28,7 +31,7 @@ function useUnread(enabled: boolean) {
     let alive = true;
     const load = () => api.get<{ unreadCount: number }>("/notifications/unread-count").then((d) => alive && setCount(d.unreadCount)).catch(() => {});
     load();
-    const t = setInterval(load, 60_000);
+    const t = setInterval(() => !document.hidden && load(), 60_000); // not while the tab is in the background
     const onChange = () => load();
     window.addEventListener("eds:notifications-changed", onChange);
     return () => {
@@ -48,6 +51,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const leaving = useRef(false); // set while signing out, so the guard below does not send the person to the sign-in page
 
+  const wide = useMedia("(min-width: 1480px)"); // the side panel only exists on wide screens, so it only loads its data there
   const here = sectionOf(pathname);
   const unread = useUnread(Boolean(user));
 
@@ -76,9 +80,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [user, here, router]);
 
   if (loading || !user) {
+    // The frame of the app, drawn at once (it is in the page the server sends, before any script runs), so the page never starts as a blank screen.
     return (
-      <div className="fullscreen">
-        <Spinner />
+      <div className="shell" aria-busy="true" aria-label="Loading">
+        <aside className="sidebar">
+          <div className="brand"><Logo height={44} /></div>
+          <div className="sk" style={{ height: 96, marginBottom: "1.2rem" }} />
+          <div className="nav">{Array.from({ length: 7 }, (_, i) => <div key={i} className="sk" style={{ height: 38 }} />)}</div>
+        </aside>
+        <div className="main">
+          <header className="topbar"><div className="sk" style={{ width: 140, height: 20 }} /></header>
+          <div className="body"><main className="content"><RowSkeletons count={4} /></main></div>
+        </div>
       </div>
     );
   }
@@ -101,7 +114,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="scrim" data-open={open} onClick={() => setOpen(false)} />
       <aside id="side-menu" className="sidebar" data-open={open} aria-label="Main menu">
         <Link href="/app" className="brand" aria-label="EDS home">
-          <Image src="/brand/logo-horizontal.webp" alt="Exotic Dental Solutions" width={1000} height={323} style={{ height: 44, width: "auto" }} />
+          <Logo height={44} />
         </Link>
 
         <nav className="switch" aria-label="Choose an area">
@@ -145,6 +158,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           <h1>{title}</h1>
           <span className="spacer" />
+          <ThemeToggle />
           <Link href="/app/notifications" className="icon-btn" onClick={close} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
             <Bell size={18} />
             {unread > 0 ? <span className="dot">{unread > 99 ? "99+" : unread}</span> : null}
@@ -177,7 +191,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             ) : null}
           </div>
         </header>
-        <main className="content" id="main" tabIndex={-1}>{children}</main>
+        <div className="body">
+          <main className="content" id="main" tabIndex={-1}>{children}</main>
+          {wide ? <Rail section={active} /> : null}
+        </div>
       </div>
     </div>
   );

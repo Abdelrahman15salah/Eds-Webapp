@@ -80,7 +80,7 @@ export default function LearningCoursePage() {
         })}
       </div>
       {mine.length < c.modules.length ? (
-        <p className="hint">Locked modules can be added from the <Link href={`/app/academy/courses/${c.id}`} style={{ color: "var(--gold-light)", textDecoration: "underline" }}>course page</Link>.</p>
+        <p className="hint">Locked modules can be added from the <Link href={`/app/academy/courses/${c.id}`} style={{ color: "var(--gold-ink-2)", textDecoration: "underline" }}>course page</Link>.</p>
       ) : null}
     </div>
   );

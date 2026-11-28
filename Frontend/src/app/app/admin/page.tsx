@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { dateTime, money } from "@/lib/api";
-import { humanAction, uptime } from "@/lib/admin";
+import { attentionItems, humanAction, uptime } from "@/lib/admin";
 import { STATUS_LABEL } from "@/lib/lab";
 import { useAuth } from "@/lib/auth";
 import { useFetch } from "@/lib/useFetch";
@@ -53,16 +53,7 @@ export default function AdminDashboard() {
   if (error || !data) return <Alert>Could not load the dashboard. Please refresh.</Alert>;
   const d = data;
 
-  const lab = d.lab.needsAttention;
-  const attention = [
-    { n: d.sales.payments.underReview, text: "transfers to review", href: "/app/admin/payments?tab=review" },
-    { n: d.sales.payments.needsAttention, text: "payments that need a decision (money that could not be used)", href: "/app/admin/payments?tab=attention" },
-    { n: lab.awaitingPrice, text: "lab cases waiting for a price", href: "/app/admin/lab-cases?attention=awaiting_price" },
-    { n: lab.unassigned, text: "lab cases without a designer", href: "/app/admin/lab-cases?attention=unassigned" },
-    { n: lab.awaitingPayment, text: "lab cases waiting for payment", href: "/app/admin/lab-cases?attention=awaiting_payment" },
-    { n: lab.awaitingDesignApproval, text: "designs waiting for the customer to approve", href: "/app/admin/lab-cases?attention=awaiting_design_approval" },
-    { n: d.catalog.certificates.pending, text: "certificates waiting for approval", href: "/app/admin/certificates" },
-  ].filter((a) => a.n > 0);
+  const attention = attentionItems(d);
   const attentionTotal = attention.reduce((a, b) => a + b.n, 0);
   const open = Object.entries(d.lab.byStatus).filter(([s]) => !["draft", "completed", "cancelled"].includes(s)).reduce((a, [, n]) => a + n, 0);
 
@@ -97,7 +88,7 @@ export default function AdminDashboard() {
               <Link key={a.text} href={a.href} className="note" data-unread="true">
                 <span className="pip" />
                 <div style={{ flex: 1 }}><b>{a.n}</b> {a.text}</div>
-                <ArrowRight size={16} color="var(--gold)" />
+                <ArrowRight size={16} color="var(--gold-ink)" />
               </Link>
             ))}
           </div>

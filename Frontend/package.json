@@ -9,7 +9,8 @@
     "lint": "eslint",
     "assets": "node scripts/make-assets.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "perf": "node scripts/perf-probe.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.79.0",

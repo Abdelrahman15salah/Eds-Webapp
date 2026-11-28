@@ -7,8 +7,8 @@
 /* page surfaces become see-through so the field shows behind them, and sit above it */
 .shell, .auth { position: relative; z-index: 1; }
 .land > * { position: relative; z-index: 1; }
-.shell { background: radial-gradient(90% 50% at 70% 0%, rgb(53 21 64 / 35%), transparent 70%); }
-.auth-main { background: radial-gradient(90% 60% at 50% 0%, rgb(53 21 64 / 55%), rgb(11 6 16 / 0%)); }
+.shell { background: radial-gradient(90% 50% at 70% 0%, rgb(var(--glow-rgb) / 35%), transparent 70%); }
+.auth-main { background: radial-gradient(90% 60% at 50% 0%, rgb(var(--glow-rgb) / 55%), rgb(var(--bg-rgb) / 0%)); }
 
 /* ---------- route progress line ---------- */
 .route-bar { position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 200; pointer-events: none; background: linear-gradient(90deg, var(--purple-light), var(--gold-light)); box-shadow: 0 0 12px var(--gold); }
@@ -50,7 +50,7 @@
 .hero h1 { animation-delay: 0.25s; }
 .hero p.lead { animation-delay: 0.4s; }
 .hero-actions { animation-delay: 0.55s; }
-.hero .gold, .section-head .gold { background-size: 200% auto; animation: sheen 6s linear infinite; background-image: linear-gradient(100deg, var(--gold-dark), var(--gold-light), var(--gold), var(--gold-light), var(--gold-dark)); }
+.hero .gold, .section-head .gold { background-size: 200% auto; animation: sheen 6s linear infinite; background-image: var(--gold-sheen); }
 .auth-card { animation: pop 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .auth-side > * { animation: rise 0.7s ease backwards; }
 .auth-side > :nth-child(2) { animation-delay: 0.15s; }
@@ -65,11 +65,11 @@
 .card, .tile, .mod, .course, .case, .note, .method { position: relative; }
 .card::before, .tile::before, .mod::before, .course::before, .case::before, .note::before, .method::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.25s ease;
-  background: radial-gradient(240px circle at var(--px, 50%) var(--py, 50%), rgb(216 180 106 / 11%), transparent 65%);
+  background: radial-gradient(240px circle at var(--px, 50%) var(--py, 50%), rgb(var(--gold-rgb) / 11%), transparent 65%);
 }
 .card:hover::before, .tile:hover::before, .mod:hover::before, .course:hover::before, .case:hover::before, .note:hover::before, .method:hover::before { opacity: 1; }
 .tile, .course, .case, .card, .mod, .note { transition: border-color 0.2s, transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.2s, box-shadow 0.25s; }
-.tile:hover, .course:hover, .case:hover { box-shadow: 0 18px 40px rgb(0 0 0 / 35%), 0 0 0 1px rgb(216 180 106 / 10%); }
+.tile:hover, .course:hover, .case:hover { box-shadow: 0 18px 40px rgb(0 0 0 / 35%), 0 0 0 1px rgb(var(--gold-rgb) / 10%); }
 a.mod:hover { transform: translateX(3px); }
 .tile .ic, .empty .ic { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
 .tile:hover .ic { transform: translateY(-2px) rotate(-6deg) scale(1.06); }
@@ -88,7 +88,7 @@ a.mod:hover { transform: translateX(3px); }
 .nav a { position: relative; }
 .nav a[aria-current="page"]::before { content: ""; position: absolute; left: -1px; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--gold); box-shadow: 0 0 10px var(--gold); animation: fade 0.3s ease; }
 .input { transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
-.input:focus { box-shadow: 0 0 0 4px rgb(216 180 106 / 12%); }
+.input:focus { box-shadow: 0 0 0 4px rgb(var(--gold-rgb) / 12%); }
 .seg button { transition: background 0.2s, color 0.2s, transform 0.15s; }
 .seg button:active:not(:disabled) { transform: scale(0.96); }
 .dot { animation: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.4) backwards; }
@@ -96,7 +96,7 @@ a.mod:hover { transform: translateX(3px); }
 /* ---------- loading ---------- */
 /* the spinner waits a moment so quick loads never flash it */
 .spinner { animation: spin 0.8s linear infinite, fade 0.3s ease 0.25s backwards; }
-.sk { border-radius: var(--radius-md); background: linear-gradient(100deg, rgb(255 255 255 / 4%) 30%, rgb(255 255 255 / 9%) 50%, rgb(255 255 255 / 4%) 70%) 0 0 / 200% 100%; animation: shimmer 1.4s linear infinite; border: 1px solid var(--border); }
+.sk { border-radius: var(--radius-md); background: linear-gradient(100deg, rgb(var(--ink-rgb) / 4%) 30%, rgb(var(--ink-rgb) / 9%) 50%, rgb(var(--ink-rgb) / 4%) 70%) 0 0 / 200% 100%; animation: shimmer 1.4s linear infinite; border: 1px solid var(--border); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .sk-card { min-height: 250px; }
 .sk-row { min-height: 72px; }
@@ -108,16 +108,22 @@ a.mod:hover { transform: translateX(3px); }
 .mod-main { overflow-wrap: anywhere; }
 .page-head h2 { overflow-wrap: anywhere; }
 
+/* ---------- theme: which logo shows, and the toggle on the sign-in pages ---------- */
+:root[data-theme="light"] .logo { filter: brightness(0.55) saturate(1.5); } /* the gold lettering turns bronze so it reads on a pale page */
+.auth-main { position: relative; }
+.auth-theme { position: absolute; top: 1.2rem; right: 1.2rem; }
+.land-head nav { gap: 0.6rem; }
+
 /* ---------- keyboard ---------- */
 .skip { position: fixed; left: 1rem; top: -4rem; z-index: 300; padding: 0.7rem 1.2rem; border-radius: 999px; background: var(--gold); color: #1a0d22; font-weight: 700; transition: top 0.2s; }
 .skip:focus { top: 1rem; }
 main:focus { outline: none; }
 
 /* ---------- scrollbars and small polish ---------- */
-* { scrollbar-width: thin; scrollbar-color: rgb(216 180 106 / 30%) transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--gold-rgb) / 30%) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: rgb(216 180 106 / 25%); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background: rgb(216 180 106 / 45%); background-clip: padding-box; border: 2px solid transparent; }
+::-webkit-scrollbar-thumb { background: rgb(var(--gold-rgb) / 25%); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--gold-rgb) / 45%); background-clip: padding-box; border: 2px solid transparent; }
 html { -webkit-tap-highlight-color: transparent; }
 a, button, .btn, .seg button { touch-action: manipulation; }
 
@@ -127,4 +133,52 @@ a, button, .btn, .seg button { touch-action: manipulation; }
   [data-reveal][data-in="false"] { opacity: 1; transform: none; }
   .fx-canvas { display: none; }
   .hero-mark { translate: none; }
+}
+
+/* ---------- wide screens: use the room ---------- */
+.body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.content { max-width: 1480px; margin-inline: auto; }
+.rail { display: none; }
+@media (min-width: 1480px) {
+  .body { grid-template-columns: minmax(0, 1fr) 340px; }
+  .rail { display: grid; gap: 1rem; align-content: start; position: sticky; top: var(--topbar); max-height: calc(100vh - var(--topbar)); overflow-y: auto; padding: clamp(1.2rem, 3vw, 2.4rem) clamp(1rem, 2vw, 1.6rem) 2rem 0; }
+}
+.rail-card { padding: 1.1rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: linear-gradient(180deg, rgb(var(--ink-rgb) / 4%), rgb(var(--ink-rgb) / 1.5%)); animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.rail-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.8rem; }
+.rail-head .eyebrow { display: flex; align-items: center; gap: 0.4rem; font-size: 0.66rem; }
+.rail-head a { font-size: 0.78rem; color: var(--gold-ink); font-weight: 600; }
+.rail-head a:hover { text-decoration: underline; }
+.rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.rail-list li a { display: grid; gap: 0.15rem; padding: 0.6rem 0.7rem; border-radius: 0.7rem; border: 1px solid transparent; transition: background 0.15s, border-color 0.15s; }
+.rail-list li a:hover { background: rgb(var(--ink-rgb) / 5%); border-color: var(--border); }
+.rail-list li[data-unread="true"] a { background: rgb(var(--gold-rgb) / 7%); border-color: var(--border-gold); }
+.rail-list b { font-size: 0.88rem; line-height: 1.3; }
+.rail-list small { color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.rail-list small.when { color: var(--muted-dark); font-size: 0.72rem; }
+.rail-empty { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.86rem; }
+.rail-big { display: flex; align-items: baseline; gap: 0.7rem; }
+.rail-big b { font-size: 2.2rem; letter-spacing: -0.04em; color: var(--gold-ink); }
+.rail-big span { color: var(--muted); font-size: 0.86rem; }
+.rail-count { display: flex !important; align-items: baseline; gap: 0.7rem; }
+.rail-count b { font-size: 1.3rem; color: var(--gold-ink); min-width: 1.6ch; }
+.rail-count span { color: var(--text); font-size: 0.84rem; line-height: 1.35; }
+
+/* grids and lists fill the width they are given instead of stopping at a fixed number of columns */
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+@media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+.list:has(> .mod) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); }
+.more { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--gold-ink); font-weight: 600; font-size: 0.85rem; }
+.more:hover { text-decoration: underline; }
+
+/* a module: on a wide page the three sections sit side by side, on a narrow one they are tabs */
+.mcols-wrap { container-type: inline-size; display: grid; gap: 1.2rem; }
+.mcols { display: grid; gap: 1.2rem; }
+.mcol[data-active="false"] { display: none; }
+.mcol-h { display: none; margin-bottom: 0.8rem; }
+@container (min-width: 960px) {
+  .mcols-wrap .mtabs { display: none; }
+  .mcols { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .mcol[data-active="false"] { display: block; }
+  .mcol-h { display: block; }
 }

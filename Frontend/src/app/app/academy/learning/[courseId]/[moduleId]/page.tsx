@@ -72,14 +72,17 @@ export default function ModuleLearningPage() {
         </div>
       ) : null}
 
-      <div className="seg" role="group" aria-label="Module sections">
+      <div className="mcols-wrap">
+      <div className="seg mtabs" role="group" aria-label="Module sections">
         {TABS.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
 
-      {tab === "materials" ? (
-        materials.loading ? <div className="center"><Spinner /></div> : !materials.data?.materials.length ? (
+      <div className="mcols">
+      <section className="mcol" data-active={tab === "materials"}>
+        <p className="eyebrow mcol-h">Materials</p>
+        {materials.loading ? <div className="center"><Spinner /></div> : !materials.data?.materials.length ? (
           <div className="empty"><span className="ic"><FileText size={28} /></span><h3>No materials yet</h3><p>Your instructor has not published materials for this module yet.</p></div>
         ) : (
           <div className="list">
@@ -108,11 +111,12 @@ export default function ModuleLearningPage() {
               );
             })}
           </div>
-        )
-      ) : null}
+        )}
+      </section>
 
-      {tab === "sessions" ? (
-        sessions.loading ? <div className="center"><Spinner /></div> : !(sessions.data?.sessions.length) ? (
+      <section className="mcol" data-active={tab === "sessions"}>
+        <p className="eyebrow mcol-h">Live sessions</p>
+        {sessions.loading ? <div className="center"><Spinner /></div> : !(sessions.data?.sessions.length) ? (
           <div className="empty"><span className="ic"><CalendarClock size={28} /></span><h3>No live sessions</h3><p>When your instructor schedules a live class for this module, you will see it here and get a reminder.</p></div>
         ) : (
           <div className="stack">
@@ -144,11 +148,12 @@ export default function ModuleLearningPage() {
               </section>
             ) : null}
           </div>
-        )
-      ) : null}
+        )}
+      </section>
 
-      {tab === "assignments" ? (
-        assignments.loading ? <div className="center"><Spinner /></div> : !assignments.data?.assignments.length ? (
+      <section className="mcol" data-active={tab === "assignments"}>
+        <p className="eyebrow mcol-h">Assignments</p>
+        {assignments.loading ? <div className="center"><Spinner /></div> : !assignments.data?.assignments.length ? (
           <div className="empty"><span className="ic"><ClipboardList size={28} /></span><h3>No assignments</h3><p>Assignments for this module will appear here when your instructor publishes them.</p></div>
         ) : (
           <div className="list">
@@ -163,8 +168,11 @@ export default function ModuleLearningPage() {
               </Link>
             ))}
           </div>
-        )
-      ) : null}
+        )}
+      </section>
+      </div>
+
+      </div>
 
       {viewing ? <MaterialViewer material={viewing} onClose={() => setViewing(null)} /> : null}
     </div>

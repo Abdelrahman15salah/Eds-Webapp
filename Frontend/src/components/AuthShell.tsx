@@ -1,4 +1,5 @@
-import Image from "next/image";
+import Logo from "./Logo";
+import ThemeToggle from "./ThemeToggle";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -8,7 +9,7 @@ export default function AuthShell({ eyebrow, title, subtitle, children }: { eyeb
     <div className="auth">
       <aside className="auth-side">
         <Link href="/" aria-label="Back to the home page">
-          <Image className="brand" src="/brand/logo-horizontal.webp" alt="Exotic Dental Solutions" width={1000} height={323} priority style={{ height: 56, width: "auto" }} />
+          <Logo className="brand" height={56} priority />
         </Link>
         <div>
           <h2>
@@ -19,9 +20,10 @@ export default function AuthShell({ eyebrow, title, subtitle, children }: { eyeb
         <small className="muted">© 2026 Exotic Dental Solutions</small>
       </aside>
       <main className="auth-main">
+        <div className="auth-theme"><ThemeToggle /></div>
         <div className="auth-card">
           <Link href="/" aria-label="Back to the home page">
-            <Image className="auth-mobile-logo" src="/brand/logo-horizontal.webp" alt="Exotic Dental Solutions" width={1000} height={323} style={{ height: 46, width: "auto" }} />
+            <span className="auth-mobile-logo"><Logo height={46} /></span>
           </Link>
           <p className="eyebrow">{eyebrow}</p>
           <h1>{title}</h1>

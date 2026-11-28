@@ -1,6 +1,6 @@
 /* Admin screens: stat tiles, charts, ranked bars, users and audit tables. */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
-.stat { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.1rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1.5%)); }
+.stat { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.1rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: linear-gradient(180deg, rgb(var(--ink-rgb) / 4%), rgb(var(--ink-rgb) / 1.5%)); }
 a.stat:hover { border-color: var(--border-gold); }
 .stat small { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .stat b { font-size: 1.55rem; letter-spacing: -0.04em; line-height: 1.1; white-space: nowrap; }
@@ -13,9 +13,9 @@ a.stat:hover { border-color: var(--border-gold); }
 .legend i { width: 12px; height: 4px; border-radius: 2px; display: inline-block; }
 .tchart { position: relative; }
 .tchart svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.ch-grid { stroke: rgb(255 255 255 / 8%); stroke-width: 1; }
+.ch-grid { stroke: rgb(var(--ink-rgb) / 8%); stroke-width: 1; }
 .ch-axis { fill: var(--muted-dark); font-size: 11px; }
-.ch-cross { stroke: rgb(255 255 255 / 22%); stroke-width: 1; }
+.ch-cross { stroke: rgb(var(--ink-rgb) / 22%); stroke-width: 1; }
 .ch-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted-dark); font-size: 0.9rem; pointer-events: none; }
 .ch-tip { position: absolute; top: 6px; display: grid; gap: 0.25rem; padding: 0.6rem 0.8rem; border-radius: 0.7rem; background: var(--surface-2); border: 1px solid var(--border-gold); box-shadow: var(--shadow); font-size: 0.8rem; color: var(--muted); pointer-events: none; white-space: nowrap; z-index: 5; }
 .ch-tip b { color: var(--text); }
@@ -24,7 +24,7 @@ a.stat:hover { border-color: var(--border-gold); }
 .ranked li { display: grid; grid-template-columns: minmax(90px, 0.9fr) 1.6fr auto; gap: 0.8rem; align-items: center; font-size: 0.88rem; }
 .rk-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .rk-label small { color: var(--muted-dark); margin-left: 0.4rem; }
-.rk-track { height: 10px; border-radius: 6px; background: rgb(255 255 255 / 6%); overflow: hidden; }
+.rk-track { height: 10px; border-radius: 6px; background: rgb(var(--ink-rgb) / 6%); overflow: hidden; }
 .rk-track i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
 .rk-val { min-width: 2.4em; text-align: right; }
 
@@ -32,7 +32,7 @@ a.stat:hover { border-color: var(--border-gold); }
 .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap; }
 .diff { display: grid; gap: 0.3rem; font-size: 0.82rem; }
-.diff code { padding: 0.1rem 0.4rem; border-radius: 0.4rem; background: rgb(255 255 255 / 7%); word-break: break-word; }
-.json { margin: 0.6rem 0 0; padding: 0.7rem 0.9rem; border-radius: 0.6rem; background: rgb(0 0 0 / 35%); font-size: 0.78rem; overflow-x: auto; color: var(--muted); }
+.diff code { padding: 0.1rem 0.4rem; border-radius: 0.4rem; background: rgb(var(--ink-rgb) / 7%); word-break: break-word; }
+.json { margin: 0.6rem 0 0; padding: 0.7rem 0.9rem; border-radius: 0.6rem; background: rgb(var(--ink-rgb) / 7%); font-size: 0.78rem; overflow-x: auto; color: var(--muted); }
 details.row-detail summary { cursor: pointer; list-style: none; }
 details.row-detail summary::-webkit-details-marker { display: none; }

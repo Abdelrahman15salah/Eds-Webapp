@@ -25,6 +25,12 @@ type AuthState = {
   has: (...roles: Role[]) => boolean;
 };
 
+declare global {
+  interface Window {
+    __eds_me?: Promise<{ success?: boolean; data?: { user: User } } | null>;
+  }
+}
+
 const Ctx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -33,8 +39,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let alive = true;
-    api
-      .get<{ user: User }>("/auth/me")
+    // The page may already have asked (see lib/earlyStart.ts). Use that answer if it is good, otherwise ask the normal way.
+    const early = window.__eds_me;
+    window.__eds_me = undefined;
+    const load = async () => {
+      const j = early ? await early : null;
+      if (j?.success && j.data?.user) return j.data;
+      return api.get<{ user: User }>("/auth/me");
+    };
+    load()
       .then((d) => alive && setUser(d.user))
       .catch(() => alive && setUser(null))
       .finally(() => alive && setLoading(false));

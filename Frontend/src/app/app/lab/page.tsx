@@ -8,6 +8,7 @@ import { nextStep, type LabCase } from "@/lib/lab";
 import { useFetch } from "@/lib/useFetch";
 import { PageHead, Spinner } from "@/components/ui";
 import { StatusBadge } from "@/components/lab/Status";
+import { Stat } from "@/components/charts/Charts";
 
 export default function LabOverview() {
   const { user } = useAuth();
@@ -16,13 +17,20 @@ export default function LabOverview() {
   const needs = cases.filter((c) => nextStep(c) !== null);
   const working = cases.filter((c) => !["draft", "completed", "cancelled"].includes(c.status)).length;
   const done = cases.filter((c) => c.status === "completed").length;
-  const recent = cases.slice(0, 4);
+  const recent = cases.slice(0, 8);
 
   return (
     <div className="stack">
       <PageHead eyebrow="Lab" title={`Welcome, ${user?.name.split(" ")[0] ?? ""}`}>
         Send cases for digital design and follow them to delivery.
       </PageHead>
+
+      <div className="stats">
+        <Stat label="Needs you" value={String(needs.length)} sub={needs.length ? "see the list below" : "all clear"} tone={needs.length ? "warn" : undefined} href="/app/lab/cases" />
+        <Stat label="In progress" value={String(working)} sub="being designed" href="/app/lab/cases" />
+        <Stat label="Completed" value={String(done)} sub="finished cases" href="/app/lab/cases" />
+        <Stat label="All cases" value={String(cases.length)} sub="sent so far" href="/app/lab/cases" />
+      </div>
 
       <div className="grid grid-3">
         <Link href="/app/lab/new" className="tile">
@@ -57,7 +65,7 @@ export default function LabOverview() {
                       <b>{c.number} · {c.patient}</b>
                       <p>{nextStep(c)}</p>
                     </div>
-                    <ArrowRight size={16} color="var(--gold)" />
+                    <ArrowRight size={16} color="var(--gold-ink)" />
                   </Link>
                 ))}
               </div>

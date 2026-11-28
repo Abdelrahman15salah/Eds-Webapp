@@ -143,12 +143,10 @@ export const removeEntryFile = (entry) => getStorage().remove(entry.key).catch((
 
 // ---- progress ----
 
-// Where a student stands in one module: required assignments passed vs required.
-export const moduleProgress = async (userId, moduleId) => {
-  const assignments = await Assignment.find({ module: moduleId, status: "published" }).sort({ order: 1 });
-  const subs = await Submission.find({ user: userId, module: moduleId });
+// Turns the loaded rows of one module into what a student sees: required assignments passed vs required.
+const buildProgress = (moduleId, assignments, subs, marked) => {
   const items = assignments.map((a) => {
-    const st = standing(a, subs.filter((s) => String(s.assignment) === String(a._id)));
+    const st = standing(a, subs.filter((x) => String(x.assignment) === String(a._id)));
     return {
       assignmentId: String(a._id),
       title: a.title,
@@ -166,7 +164,6 @@ export const moduleProgress = async (userId, moduleId) => {
   const required = items.filter((i) => i.isRequired);
   const passed = required.filter((i) => i.passed).length;
   // An instructor can confirm completion by hand (the way to finish a module with no required assignments).
-  const marked = await ModuleCompletion.findOne({ user: userId, module: moduleId }).select("createdAt");
   return {
     moduleId: String(moduleId),
     required: required.length,
@@ -175,4 +172,41 @@ export const moduleProgress = async (userId, moduleId) => {
     completed: (required.length > 0 && passed === required.length) || Boolean(marked),
     items,
   };
+};
+
+// Where one student stands in several modules: three queries in all, however many modules there are (a Map by module id).
+export const moduleProgressMany = async (userId, moduleIds) => {
+  const out = new Map();
+  if (!moduleIds.length) return out;
+  const [assignments, subs, marks] = await Promise.all([
+    Assignment.find({ module: { $in: moduleIds }, status: "published" }).sort({ order: 1 }),
+    Submission.find({ user: userId, module: { $in: moduleIds } }),
+    ModuleCompletion.find({ user: userId, module: { $in: moduleIds } }).select("module"),
+  ]);
+  const marked = new Set(marks.map((m) => String(m.module)));
+  for (const id of moduleIds) {
+    const sid = String(id);
+    out.set(sid, buildProgress(id, assignments.filter((a) => String(a.module) === sid), subs.filter((x) => String(x.module) === sid), marked.has(sid)));
+  }
+  return out;
+};
+
+// Where one student stands in one module.
+export const moduleProgress = async (userId, moduleId) => (await moduleProgressMany(userId, [moduleId])).get(String(moduleId));
+
+// Where several students stand in one module: three queries in all (a Map by user id).
+export const moduleProgressForUsers = async (userIds, moduleId) => {
+  const out = new Map();
+  if (!userIds.length) return out;
+  const [assignments, subs, marks] = await Promise.all([
+    Assignment.find({ module: moduleId, status: "published" }).sort({ order: 1 }),
+    Submission.find({ user: { $in: userIds }, module: moduleId }),
+    ModuleCompletion.find({ user: { $in: userIds }, module: moduleId }).select("user"),
+  ]);
+  const marked = new Set(marks.map((m) => String(m.user)));
+  for (const id of userIds) {
+    const uid = String(id);
+    out.set(uid, buildProgress(moduleId, assignments, subs.filter((x) => String(x.user) === uid), marked.has(uid)));
+  }
+  return out;
 };

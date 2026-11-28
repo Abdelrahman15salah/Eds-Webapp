@@ -2,6 +2,7 @@ import { Course } from "../models/Course.model.js";
 import { Module } from "../models/Module.model.js";
 import { User } from "../models/User.model.js";
 import { Enrollment } from "../models/Enrollment.model.js";
+import { getCourseAccess } from "./enrollment.service.js";
 import { AppError, badRequest, forbidden } from "../utils/AppError.js";
 import { SLUG_RE } from "../utils/slug.js";
 import { hasRole } from "../utils/roles.js";
@@ -28,9 +29,10 @@ export const assertInstructors = async (ids) => {
 };
 
 // Students see published courses, plus archived ones they already own.
-const studentCanSeeCourse = async (user, course) => {
+const studentCanSeeCourse = async (user, course, access) => {
   if (course.status === "published") return true;
   if (course.status !== "archived") return false;
+  if (access) return access.full || access.moduleIds.length > 0;
   return Boolean(await Enrollment.exists({ user: user._id, course: course._id, status: "active" }));
 };
 
@@ -58,13 +60,20 @@ export const loadCourseFor = async (user, idOrSlug) => {
 };
 
 export const loadModuleFor = async (user, id) => {
-  const mod = await Module.findById(id).populate("instructors", "userName");
+  const mod = await Module.findById(id);
   if (!mod) throw new AppError(404, "MODULE_NOT_FOUND", "Module not found");
-  if (!isStaff(user)) {
-    const course = await Course.findById(mod.course).select("status");
-    if (mod.status !== "published" || !course || !(await studentCanSeeCourse(user, course))) {
+  const staff = isStaff(user);
+  // These do not depend on each other, so they are fetched together: one round trip to the database instead of three.
+  const [, course, access] = await Promise.all([
+    mod.populate("instructors", "userName"),
+    staff ? null : Course.findById(mod.course).select("status"),
+    staff ? null : getCourseAccess(user._id, mod.course),
+  ]);
+  if (!staff) {
+    if (mod.status !== "published" || !course || !(await studentCanSeeCourse(user, course, access))) {
       throw new AppError(404, "MODULE_NOT_FOUND", "Module not found");
     }
+    mod.$locals.access = { userId: String(user._id), ...access }; // later rights checks reuse it (see hasModuleAccess)
   }
   return mod;
 };

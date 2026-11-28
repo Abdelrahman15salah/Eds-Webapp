@@ -19,10 +19,10 @@ export const loadMaterial = async (id) => {
 };
 
 // manage: SuperAdmin or an instructor assigned to the module. view: manage, or an enrolled student.
-export const materialRights = async (user, mod) => {
+export const materialRights = async (user, mod, access) => {
   const manage = isAdmin(user) || (hasRole(user, "Instructor") && isAssignedToModule(user, mod));
   if (manage) return { manage: true, view: true };
-  const view = hasRole(user, "Student") && (await hasModuleAccess(user._id, mod));
+  const view = hasRole(user, "Student") && (await hasModuleAccess(user._id, mod, access));
   return { manage: false, view };
 };
 

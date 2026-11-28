@@ -60,3 +60,22 @@ export const ROLE_HELP: Record<string, string> = {
   LabStaff: "A designer: works on the Lab cases assigned to them",
   SuperAdmin: "Full control of the platform",
 };
+
+// What needs the SuperAdmin's attention, from the dashboard numbers. Used by the dashboard and by the side panel.
+type AttentionSource = {
+  sales: { payments: { underReview: number; needsAttention: number } };
+  lab: { needsAttention: { unassigned: number; awaitingPrice: number; awaitingPayment: number; awaitingDesignApproval: number } };
+  catalog: { certificates: { pending: number } };
+};
+export const attentionItems = (d: AttentionSource) => {
+  const lab = d.lab.needsAttention;
+  return [
+    { n: d.sales.payments.underReview, text: "transfers to review", href: "/app/admin/payments?tab=review" },
+    { n: d.sales.payments.needsAttention, text: "payments that need a decision (money that could not be used)", href: "/app/admin/payments?tab=attention" },
+    { n: lab.awaitingPrice, text: "lab cases waiting for a price", href: "/app/admin/lab-cases?attention=awaiting_price" },
+    { n: lab.unassigned, text: "lab cases without a designer", href: "/app/admin/lab-cases?attention=unassigned" },
+    { n: lab.awaitingPayment, text: "lab cases waiting for payment", href: "/app/admin/lab-cases?attention=awaiting_payment" },
+    { n: lab.awaitingDesignApproval, text: "designs waiting for the customer to approve", href: "/app/admin/lab-cases?attention=awaiting_design_approval" },
+    { n: d.catalog.certificates.pending, text: "certificates waiting for approval", href: "/app/admin/certificates" },
+  ].filter((a) => a.n > 0);
+};

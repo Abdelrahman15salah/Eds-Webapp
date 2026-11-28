@@ -127,7 +127,7 @@ function Detail() {
             <section className="card" aria-label="Delivery">
               <p className="eyebrow">Delivery</p>
               <div className="row" style={{ margin: "0.7rem 0" }}>
-                <Truck size={20} color="var(--gold)" />
+                <Truck size={20} color="var(--gold-ink)" />
                 <b>{DELIVERY_LABEL[c.delivery.status]}</b>
               </div>
               {c.delivery.tracking ? <p className="hint">Tracking: <b style={{ color: "var(--text)" }}>{c.delivery.tracking}</b></p> : null}

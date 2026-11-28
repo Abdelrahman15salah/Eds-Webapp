@@ -69,12 +69,18 @@ export const createCourse = async (req, res) => {
 };
 
 export const getCourse = async (req, res) => {
+  const staff = isStaff(req.user);
+  const byId = /^[a-f\d]{24}$/i.test(req.params.id);
+  const rest = (courseId) => Promise.all([
+    Module.find({ course: courseId, ...(staff ? {} : { status: "published" }) }).sort({ order: 1 }).populate("instructors", "userName"),
+    // Students also learn what they already own in this course.
+    staff ? undefined : getCourseAccess(req.user._id, courseId),
+  ]);
+  // When the course is addressed by id its modules and the student's access can be fetched while the course itself loads.
+  const early = byId ? rest(req.params.id) : null;
+  early?.catch(() => {}); // if the course turns out not to exist, nobody waits for these
   const course = await loadCourseFor(req.user, req.params.id);
-  const modFilter = { course: course._id };
-  if (!isStaff(req.user)) modFilter.status = "published";
-  const modules = await Module.find(modFilter).sort({ order: 1 }).populate("instructors", "userName");
-  // Students also learn what they already own in this course.
-  const access = isStaff(req.user) ? undefined : await getCourseAccess(req.user._id, course._id);
+  const [modules, access] = await (early ?? rest(course._id));
   res.json({ success: true, data: { course: { ...publicCourse(course, modules), thumbnailUrl: await thumbnailUrl(course) }, ...(access ? { access } : {}) } });
 };
 

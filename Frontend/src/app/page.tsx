@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import HeaderActions from "@/components/HeaderActions";
+import Logo from "@/components/Logo";
+import ThemeToggle from "@/components/ThemeToggle";
 import ScrollReveal from "@/components/fx/ScrollReveal";
 
 const LAB = [
@@ -39,9 +41,10 @@ export default function Landing() {
       <ScrollReveal />
       <header className="wrap land-head">
         <Link href="/" className="brand" aria-label="Exotic Dental Solutions home">
-          <Image src="/brand/logo-horizontal.webp" alt="Exotic Dental Solutions" width={1000} height={323} priority style={{ height: 52, width: "auto" }} />
+          <Logo height={52} priority />
         </Link>
         <nav aria-label="Account">
+          <ThemeToggle />
           <HeaderActions />
         </nav>
       </header>

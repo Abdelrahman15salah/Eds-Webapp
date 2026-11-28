@@ -25,8 +25,13 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // The brand pictures almost never change, so browsers keep them for a week instead of re-checking on every page.
+      { source: "/brand/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
+    ];
   },
+  images: { minimumCacheTTL: 604800 },
   async rewrites() {
     return API_PATHS.map((p) => ({ source: `/${p}/:path*`, destination: `${BACKEND}/${p}/:path*` }));
   },

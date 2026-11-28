@@ -6,8 +6,8 @@ import { Table2, LineChart as LineIcon } from "lucide-react";
 
 // Series colors, checked against the dark card surface (#130d19): all inside the dark lightness band, readable
 // apart for colorblind viewers (gold-bronze vs violet), and never the only way to tell series apart (legend + tooltip).
-export const COLORS = { gold: "#b08a3e", violet: "#a96bc9" };
-const SURFACE = "#130d19";
+export const COLORS = { gold: "var(--chart-gold)", violet: "var(--chart-violet)" }; // the theme picks the shade
+const SURFACE = "var(--surface)";
 
 export type Series = { key: string; label: string; color: string };
 export type Day = { day: string; [key: string]: number | string };

@@ -6,7 +6,7 @@ import { Module } from "../models/Module.model.js";
 import { Setting } from "../models/Setting.model.js";
 import { User } from "../models/User.model.js";
 import { config } from "../config/env.js";
-import { moduleProgress } from "./assignment.service.js";
+import { moduleProgressMany } from "./assignment.service.js";
 import { notifyUsers } from "./notification.service.js";
 
 export const ISSUING_KEY = "certificateIssuing";
@@ -44,8 +44,8 @@ export const nextTier = (completed, total) => {
 
 export const courseStanding = async (userId, courseId) => {
   const mods = await Module.find({ course: courseId, status: "published" }).sort({ order: 1 }).select("_id title");
-  let completed = 0;
-  for (const m of mods) if ((await moduleProgress(userId, m._id)).completed) completed++;
+  const progress = await moduleProgressMany(userId, mods.map((m) => m._id));
+  const completed = mods.filter((m) => progress.get(String(m._id))?.completed).length;
   return { completed, total: mods.length, tier: tierFor(completed, mods.length), next: nextTier(completed, mods.length) };
 };
 

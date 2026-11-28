@@ -6,8 +6,6 @@ import { usePathname } from "next/navigation";
 type Dot = { x: number; y: number; vx: number; vy: number; r: number; violet: boolean };
 type Ripple = { x: number; y: number; born: number };
 
-const GOLD = "216,180,106";
-const VIOLET = "169,107,201";
 
 // A quiet field of drifting points behind every page. It follows the pointer: a soft glow trails the cursor,
 // nearby points are pushed aside and joined to it by thin lines, and a click sends out a ring. Inside the app
@@ -28,6 +26,17 @@ export default function CursorField() {
     if (!el || !ctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const root = document.documentElement;
+    // the colors follow the theme: bronze and violet on a light page, gold and violet on a dark one
+    const pal = { gold: "216,180,106", violet: "169,107,201", k: 1 };
+    const readPalette = () => {
+      const cs = getComputedStyle(root);
+      pal.gold = cs.getPropertyValue("--field-gold").trim() || pal.gold;
+      pal.violet = cs.getPropertyValue("--field-violet").trim() || pal.violet;
+      pal.k = root.dataset.theme === "light" ? 0.8 : 1; // faint marks need a little less strength on a pale page
+    };
+    readPalette();
+    const themeWatch = new MutationObserver(readPalette);
+    themeWatch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 
     let w = 0;
     let h = 0;
@@ -73,8 +82,8 @@ export default function CursorField() {
       const soft = calm.current;
       const linkDist = soft ? 105 : 125;
       const reach = soft ? 150 : 190;
-      const dotAlpha = soft ? 0.32 : 0.55;
-      const lineAlpha = soft ? 0.1 : 0.2;
+      const dotAlpha = (soft ? 0.32 : 0.55) * pal.k;
+      const lineAlpha = (soft ? 0.1 : 0.2) * pal.k;
 
       // the glow eases toward the pointer, so it feels like it has weight
       const ease = 1 - Math.pow(0.001, dt / 60);
@@ -91,8 +100,8 @@ export default function CursorField() {
       if (mouse.active) {
         const gr = soft ? 230 : 320;
         const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, gr);
-        g.addColorStop(0, `rgba(${GOLD},${soft ? 0.07 : 0.13})`);
-        g.addColorStop(0.45, `rgba(${VIOLET},${soft ? 0.04 : 0.07})`);
+        g.addColorStop(0, `rgba(${pal.gold},${soft ? 0.07 : 0.13})`);
+        g.addColorStop(0.45, `rgba(${pal.violet},${soft ? 0.04 : 0.07})`);
         g.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = g;
         ctx.fillRect(mouse.x - gr, mouse.y - gr, gr * 2, gr * 2);
@@ -133,7 +142,7 @@ export default function CursorField() {
           if (dx > linkDist || dx < -linkDist) continue;
           const dist = Math.hypot(dx, a.y - b.y);
           if (dist < linkDist) {
-            ctx.strokeStyle = `rgba(${a.violet && b.violet ? VIOLET : GOLD},${(1 - dist / linkDist) * lineAlpha})`;
+            ctx.strokeStyle = `rgba(${a.violet && b.violet ? pal.violet : pal.gold},${(1 - dist / linkDist) * lineAlpha})`;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
@@ -143,7 +152,7 @@ export default function CursorField() {
         if (mouse.active) {
           const dist = Math.hypot(a.x - mouse.x, a.y - mouse.y);
           if (dist < reach) {
-            ctx.strokeStyle = `rgba(${GOLD},${(1 - dist / reach) * (soft ? 0.22 : 0.42)})`;
+            ctx.strokeStyle = `rgba(${pal.gold},${(1 - dist / reach) * (soft ? 0.22 : 0.42)})`;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(mouse.x, mouse.y);
@@ -158,7 +167,7 @@ export default function CursorField() {
           const dist = Math.hypot(d.x - mouse.x, d.y - mouse.y);
           if (dist < reach) near = 1 - dist / reach;
         }
-        ctx.fillStyle = `rgba(${d.violet ? VIOLET : GOLD},${Math.min(1, dotAlpha + near * 0.45)})`;
+        ctx.fillStyle = `rgba(${d.violet ? pal.violet : pal.gold},${Math.min(1, dotAlpha + near * 0.45)})`;
         ctx.beginPath();
         ctx.arc(d.x, d.y, d.r + near * 1.4, 0, Math.PI * 2);
         ctx.fill();
@@ -170,7 +179,7 @@ export default function CursorField() {
           ripples.splice(i, 1);
           continue;
         }
-        ctx.strokeStyle = `rgba(${GOLD},${(1 - age) * 0.5})`;
+        ctx.strokeStyle = `rgba(${pal.gold},${(1 - age) * 0.5})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(ripples[i].x, ripples[i].y, 8 + age * 130, 0, Math.PI * 2);
@@ -210,7 +219,10 @@ export default function CursorField() {
     };
     const onResize = () => build();
 
-    if (reduce) return; // no motion at all for people who asked for less
+    if (reduce) {
+      themeWatch.disconnect();
+      return;
+    } // no motion at all for people who asked for less
 
     build();
     raf = requestAnimationFrame(frame);
@@ -221,6 +233,7 @@ export default function CursorField() {
     window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(raf);
+      themeWatch.disconnect();
       if (spotRaf) cancelAnimationFrame(spotRaf);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);

@@ -19,7 +19,8 @@
     "dev:memory": "node scripts/dev-memory.js",
     "check:video": "node scripts/check-video.js",
     "check:mail": "node scripts/check-mail.js",
-    "preview:mail": "node scripts/preview-emails.js"
+    "preview:mail": "node scripts/preview-emails.js",
+    "perf:api": "node scripts/perf-api.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

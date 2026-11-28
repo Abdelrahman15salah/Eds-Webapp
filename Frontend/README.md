@@ -30,6 +30,7 @@ Two terminals.
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` | ESLint (the two `<img>` warnings in the document viewer are intentional) |
 | `npx tsc --noEmit` | Type check |
+| `npm run perf` | Measures how long pages take to show, their size and API calls on a throttled connection (needs a production build; see `../Backend/docs/PERFORMANCE.md`) |
 | `npm run test:e2e` | The browser tests (about 3.5 minutes). See `e2e/README.md` |
 | `npm run assets` | Makes the small web versions of the logos and backgrounds from the design folder |
 

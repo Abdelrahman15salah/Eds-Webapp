@@ -21,6 +21,9 @@ development servers or data. They use the Chrome already installed on the comput
 | `03-staff.spec.ts` | Instructor (video upload, quiz create and edit, sessions, announcements, grading, student page) and SuperAdmin (courses, modules, orders, enrollments, certificates, people) |
 | `04-lab.spec.ts` | A customer sends a case; SuperAdmin prices and assigns it; the customer pays; the designer works, sends a design, gets a change request, finishes; the customer downloads the final files |
 | `05-layout.spec.ts` | Every page on a phone-sized screen, headings and labels, keyboard use, dialogs, security headers, the pointer background and reduced motion |
+| `06-theme-and-room.spec.ts` | Light and dark mode (toggle, remembered choice, no flash, readable text in both) and the wide-screen layout (side panel, columns) |
+
+Everything runs in dark mode first; files 05 and 06 then run again in light mode (two Playwright projects, `dark` and `light`).
 
 The files run in order and tell one story (the student buys a course in file 02, so file 03 can grade their work and
 revoke their certificate). `helpers.ts` has the shortcuts: `Api.as("student")` signs in over the API for setup and

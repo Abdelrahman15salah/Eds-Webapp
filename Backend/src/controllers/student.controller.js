@@ -8,7 +8,7 @@ import { LabCase } from "../models/LabCase.model.js";
 import { AppError } from "../utils/AppError.js";
 import { hasRole } from "../utils/roles.js";
 import { objectId } from "../validators/user.validators.js";
-import { moduleProgress } from "../services/assignment.service.js";
+import { moduleProgressMany } from "../services/assignment.service.js";
 import { publicCertificate } from "../services/certificate.service.js";
 
 // One student, seen by the people who look after them.
@@ -34,9 +34,10 @@ export const getStudent = async (req, res) => {
   const mods = candidates.filter((m) => fullCourses.has(String(m.course._id)) || ownModules.has(String(m._id)));
   if (!admin && mods.length === 0) throw new AppError(404, "STUDENT_NOT_FOUND", "Student not found");
 
+  const progress = await moduleProgressMany(student._id, mods.map((m) => m._id));
   const modules = await Promise.all(
     mods.map(async (m) => {
-      const p = await moduleProgress(student._id, m._id);
+      const p = progress.get(String(m._id));
       return {
         module: { id: String(m._id), title: m.title, order: m.order, status: m.status },
         course: { id: String(m.course._id), title: m.course.title },

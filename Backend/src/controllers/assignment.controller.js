@@ -8,6 +8,7 @@ import { objectId } from "../validators/user.validators.js";
 import { attemptSchema, progressQuery } from "../validators/assignment.validators.js";
 import { isStaff, loadCourseFor, loadModuleFor } from "../services/catalog.service.js";
 import { assertManage, assertView, materialRights } from "../services/material.service.js";
+import { getCourseAccess } from "../services/enrollment.service.js";
 import { auditChange, recordAudit, snapshot } from "../services/audit.service.js";
 import { audienceOfModule, cairoTime, notifyUsers } from "../services/notification.service.js";
 import { refreshCertificate } from "../services/certificate.service.js";
@@ -18,6 +19,7 @@ import {
   failure,
   loadAssignmentFor,
   moduleProgress,
+  moduleProgressMany,
   newFileKey,
   publicAssignment,
   publicSubmission,
@@ -240,14 +242,16 @@ export const courseProgress = async (req, res) => {
     if (!student) throw new AppError(404, "USER_NOT_FOUND", "User not found");
     target = student._id;
   }
-  const mods = await Module.find({ course: course._id, status: "published" }).sort({ order: 1 });
-  const modules = [];
+  const [mods, access] = await Promise.all([Module.find({ course: course._id, status: "published" }).sort({ order: 1 }), getCourseAccess(req.user._id, course._id)]);
+  const shown = [];
   for (const m of mods) {
-    const rights = await materialRights(req.user, m);
+    const rights = await materialRights(req.user, m, access);
     // Students see progress only for modules they own; staff see all.
     if (!rights.view && String(target) === String(req.user._id)) continue;
-    modules.push({ title: m.title, order: m.order, isRequired: m.isRequired, ...(await moduleProgress(target, m._id)) });
+    shown.push(m);
   }
+  const progress = await moduleProgressMany(target, shown.map((m) => m._id));
+  const modules = shown.map((m) => ({ title: m.title, order: m.order, isRequired: m.isRequired, ...progress.get(String(m._id)) }));
   res.json({
     success: true,
     data: { courseId: String(course._id), modulesCompleted: modules.filter((m) => m.completed).length, modules },

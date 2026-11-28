@@ -17,6 +17,11 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   globalSetup: "./e2e/global-setup.ts",
+  // Everything runs in dark mode (the look the tests were written for); the layout and theme files run again in light mode.
+  projects: [
+    { name: "dark", use: { colorScheme: "dark" } },
+    { name: "light", testMatch: /0[56]-.*.spec.ts/, use: { colorScheme: "light" } },
+  ],
   use: {
     baseURL: `http://localhost:${SITE}`,
     channel: "chrome", // the Chrome already on this computer, so nothing needs downloading

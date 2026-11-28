@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { ROLES } from "../utils/roles.js";
+import { forgetUsers } from "../utils/userCache.js";
 
 export const BCRYPT_ROUNDS = process.env.NODE_ENV === "test" ? 4 : 12;
 const userSchema = new mongoose.Schema(
@@ -101,5 +102,9 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
   if (!this.password) return false;
   return await bcrypt.compare(candidatePassword, this.password);
 };
+
+// Any change to any user empties the authentication cache (see utils/userCache.js), so a change is felt by the very next request.
+userSchema.post("save", () => forgetUsers());
+userSchema.post(["updateOne", "updateMany", "findOneAndUpdate", "findOneAndDelete", "findOneAndReplace", "deleteOne", "deleteMany", "replaceOne"], () => forgetUsers());
 
 export const User = mongoose.model("User", userSchema);

@@ -10,9 +10,11 @@ export const getCourseAccess = async (userId, courseId) => {
 };
 
 // Used by material/session endpoints (Stage 3+) for students.
-export const hasModuleAccess = async (userId, mod) => {
+export const hasModuleAccess = async (userId, mod, access) => {
   const courseId = mod.course?._id ?? mod.course;
-  const a = await getCourseAccess(userId, courseId);
+  // Already known? loadModuleFor fetches it at the same time as the module, so asking again would be a wasted round trip.
+  const known = access ?? (mod.$locals?.access?.userId === String(userId) ? mod.$locals.access : null);
+  const a = known ?? (await getCourseAccess(userId, courseId));
   return a.full || a.moduleIds.includes(String(mod._id));
 };
 

@@ -16,9 +16,25 @@ How the website is styled and how to keep new pages consistent. There is no CSS 
 
 ## Colors and sizes
 
-Defined once as CSS variables at the top of `globals.css` (`--bg`, `--surface`, `--purple`, `--gold`, `--text`, `--muted`, `--muted-dark`, `--success`, `--danger`, radii, sidebar width). Use the variables, never raw hex values. Dark purple and gold on near-black, matching the original EDS website.
+Defined once as CSS variables at the top of `globals.css` (`--bg`, `--surface`, `--purple`, `--gold`, `--text`, `--muted`, `--muted-dark`, `--success`, `--danger`, radii, sidebar width). Use the variables, never raw hex values. Dark purple and gold on near-black matches the original EDS website; light mode is the same brand on a warm white.
 
-`--muted-dark` (used for hints and small print) is kept at 4.5:1 contrast or better on every surface. Do not darken it.
+`--muted-dark` (used for hints and small print) is kept at 4.5:1 contrast or better on every surface in both themes. Do not change it carelessly.
+
+## Light and dark mode
+
+The page carries `data-theme="light"` or `"dark"` on `<html>`. `:root` holds the dark values and `:root[data-theme="light"]` overrides them, both at the top of `globals.css`.
+
+- **Never write a fixed color for something that should change with the theme.** Faint fills and lines use `rgb(var(--ink-rgb) / 6%)` (white-ish in dark, dark-ish in light). Gold tints use `rgb(var(--gold-rgb) / 9%)`; other tints use `--purple-rgb`, `--violet-rgb`, `--bg-rgb`, `--glow-rgb`, `--surface-rgb`.
+- **Gold as text or a thin line** uses `--gold-ink` / `--gold-ink-2` (bright gold on dark, bronze on light, so it stays readable). **Gold as a fill** (buttons, the active tab) keeps `--gold` / `--gold-light` with the dark text `#1a0d22`, which works in both. The gold gradient text of `.gold` is `--gold-text-gradient`.
+- Alert and badge text use `--alert-error-ink`, `--alert-ok-ink`, `--badge-purple-ink`. Chart series use `--chart-gold` and `--chart-violet`.
+- The background pictures are variables too (`--hero-image`, `--auth-image`, `--sidebar-image`); light mode swaps them for soft gradients.
+- **Stages stay dark in both themes**: the 3D viewer, the tooth chart and the document viewer frame. They are like a screen showing the work, not part of the page, so their inner colors are fixed on purpose.
+- Logos: use `components/Logo.tsx`. It draws both pictures and the theme shows one (`.logo-dark` / `.logo-light`), because the gold lettering of the normal logo is too pale on white. The light logo is made by `npm run assets`.
+- The background field (canvas) reads `--field-gold` and `--field-violet` and re-reads them when the theme changes.
+
+**Switching:** `components/ThemeToggle.tsx` (top bar, landing header, sign-in pages) calls `useTheme()` from `src/lib/theme.ts`, which sets `data-theme` and saves the choice in `localStorage` under `eds.theme`. Without a saved choice the device setting decides, and keeps deciding when it changes. A tiny script in `<head>` (`THEME_SCRIPT`, added in `src/app/layout.tsx`) applies the theme before the first paint so there is no flash of the wrong one.
+
+To add a new color, add it to **both** blocks, then check text contrast in both modes (`e2e/06-theme-and-room.spec.ts` checks the common text styles).
 
 ## Building a page
 
@@ -30,6 +46,13 @@ Defined once as CSS variables at the top of `globals.css` (`--bg`, `--surface`, 
 - Forms use `Field` from `ui.tsx` or a `.field` label wrapping an `.input`. Money is typed in whole units and converted with `toMinor`/`toMajor` (`src/lib/lab.ts`); the API only knows minor units.
 - Dialogs use `components/Modal.tsx`.
 - Add the page to `src/lib/nav.ts` with the roles that see it. `findNavItem` decides which item is highlighted; pages outside a menu item's address can be mapped in `ALIASES`.
+
+## Using the room on a wide screen
+
+- On screens 1480 px and wider the app shows a **side panel** (`components/Rail.tsx`) on the right, aware of the area and the role: students see upcoming live sessions and orders waiting for payment; instructors see work waiting to be graded; Lab customers see cases that need them and designers their open cases; the SuperAdmin sees what needs attention. Everyone sees their latest notifications. It refreshes every minute and when a notification is read, and is not drawn on narrower screens. A page does not need to do anything for it.
+- `.content` is at most 1480 px wide and centered. Grids fill the width they are given: `.grid-3` and `.grid-2` use auto-fit columns, and a `.list` of `.mod` rows becomes two columns when there is room (`.list:has(> .mod)`).
+- Overview pages lead with numbers (`.stats` with `Stat`) and what to do next, not a wall of shortcuts.
+- The module page puts Materials, Live sessions and Assignments side by side when its own width allows (a container query on `.mcols-wrap`), and as tabs otherwise. Use a container query, not a viewport one, when a block's room depends on the side panel.
 
 ## Motion
 
