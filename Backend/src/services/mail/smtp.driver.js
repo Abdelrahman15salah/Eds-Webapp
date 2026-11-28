@@ -13,7 +13,7 @@ const getTransport = () =>
 
 export const smtpMailer = {
   name: "smtp",
-  async send({ to, subject, text, html }) {
-    await getTransport().sendMail({ from: config.mail.from, to, subject, text, html });
+  async send({ to, subject, text, html, attachments }) {
+    await getTransport().sendMail({ from: config.mail.from, to, subject, text, html, attachments });
   },
 };

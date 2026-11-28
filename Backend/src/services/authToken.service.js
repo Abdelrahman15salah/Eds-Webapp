@@ -2,11 +2,11 @@ import crypto from "node:crypto";
 import { AuthToken } from "../models/AuthToken.model.js";
 import { config } from "../config/env.js";
 import { getMailer } from "./mail/index.js";
+import { renderEmail, siteUrl } from "./mail/template.js";
 
 const TTL_MS = { verify: 24 * 3600 * 1000, reset: 3600 * 1000 };
 const COOLDOWN_MS = 60 * 1000; // one email per account per minute
 const sha = (raw) => crypto.createHash("sha256").update(raw).digest("hex");
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // True when an email of this kind went out to this user in the last minute.
 export const inCooldown = async (userId, type) =>
@@ -33,13 +33,13 @@ const verifyPath = () => process.env.FRONTEND_VERIFY_PATH || "/verify-email";
 const resetPath = () => process.env.FRONTEND_RESET_PATH || "/reset-password";
 
 // Email problems must never break the request that triggered them.
-const send = async (user, subject, text, html, devLink) => {
+const send = async (user, mail, devLink) => {
   try {
-    await getMailer().send({ to: user.email, subject, text, html });
+    await getMailer().send({ to: user.email, ...mail });
     // With the fake mailer nothing is delivered, so show the link where the developer can click it.
-    if (config.mail.driver === "fake" && !config.isTest && devLink) console.log(`[mail:fake] ${subject} -> ${user.email}\n  ${devLink}`);
+    if (config.mail.driver === "fake" && !config.isTest && devLink) console.log(`[mail:fake] ${mail.subject} -> ${user.email}\n  ${devLink}`);
   } catch (e) {
-    console.error(`email "${subject}" failed:`, e.message);
+    console.error(`email "${mail.subject}" failed:`, e.message);
   }
 };
 
@@ -47,9 +47,15 @@ export const sendVerificationEmail = (user, token) => {
   const url = link(verifyPath(), token);
   return send(
     user,
-    "Confirm your email address",
-    `Hello ${user.userName},\n\nPlease confirm your email address to finish creating your EDS Academy account:\n\n${url}\n\nThe link works once and expires in 24 hours. If you did not create an account, ignore this email.\n\n- EDS Academy`,
-    `<p>Hello ${esc(user.userName)},</p><p>Please confirm your email address to finish creating your EDS Academy account:</p><p><a href="${esc(url)}">Confirm my email</a></p><p>The link works once and expires in 24 hours. If you did not create an account, ignore this email.</p><p>- EDS Academy</p>`,
+    renderEmail({
+      subject: "Confirm your email address",
+      preheader: "One click to activate your account.",
+      eyebrow: "Your account",
+      heading: "Confirm your email",
+      paragraphs: [`Hello ${user.userName},`, "Welcome to Exotic Dental Solutions. Please confirm your email address to activate your account."],
+      button: { label: "Confirm my email", url },
+      note: "This link works once and expires in 24 hours. If you did not create an account, you can ignore this email.",
+    }),
     url,
   );
 };
@@ -58,17 +64,34 @@ export const sendResetEmail = (user, token) => {
   const url = link(resetPath(), token);
   return send(
     user,
-    "Reset your password",
-    `Hello ${user.userName},\n\nSomeone asked to reset the password of your EDS Academy account. If it was you, choose a new password here:\n\n${url}\n\nThe link works once and expires in 1 hour. If it was not you, ignore this email and your password stays the same.\n\n- EDS Academy`,
-    `<p>Hello ${esc(user.userName)},</p><p>Someone asked to reset the password of your EDS Academy account. If it was you, choose a new password here:</p><p><a href="${esc(url)}">Reset my password</a></p><p>The link works once and expires in 1 hour. If it was not you, ignore this email and your password stays the same.</p><p>- EDS Academy</p>`,
+    renderEmail({
+      subject: "Reset your password",
+      preheader: "Choose a new password for your account.",
+      eyebrow: "Security",
+      heading: "Reset your password",
+      paragraphs: [`Hello ${user.userName},`, "Someone asked to reset the password of your account. If it was you, choose a new password with the button below."],
+      button: { label: "Choose a new password", url },
+      note: "This link works once and expires in 1 hour. If it was not you, ignore this email and your password stays the same.",
+    }),
     url,
   );
 };
 
-export const sendPasswordChangedEmail = (user) =>
-  send(
+export const sendPasswordChangedEmail = (user) => {
+  const signIn = siteUrl("/signin");
+  return send(
     user,
-    "Your password was changed",
-    `Hello ${user.userName},\n\nThe password of your EDS Academy account was just changed and every device was signed out. If this was not you, contact us immediately.\n\n- EDS Academy`,
-    `<p>Hello ${esc(user.userName)},</p><p>The password of your EDS Academy account was just changed and every device was signed out. If this was not you, contact us immediately.</p><p>- EDS Academy</p>`,
+    renderEmail({
+      subject: "Your password was changed",
+      preheader: "Every device was signed out.",
+      eyebrow: "Security",
+      heading: "Your password was changed",
+      paragraphs: [
+        `Hello ${user.userName},`,
+        "The password of your account was just changed and every device was signed out.",
+        "If this was not you, contact us immediately.",
+      ],
+      ...(signIn ? { button: { label: "Go to sign in", url: signIn } } : {}),
+    }),
   );
+};

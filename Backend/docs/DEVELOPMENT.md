@@ -80,6 +80,9 @@ Browser tests that drive the whole website live in `Frontend/e2e` (see its READM
 | `npm run docs:db` | Regenerates `docs/DATABASE.md` from the Mongoose models |
 | `npm run check:storage` | Tests real R2 and Bunny accounts (see `STORAGE.md`) |
 | `npm run check:payments` | Tests real payment provider accounts (see `PAYMENTS.md`) |
+| `npm run check:video` | Lists what your real Bunny library holds (read-only) |
+| `npm run check:mail -- you@example.com` | Sends one real test email through the SMTP settings in `.env` |
+| `npm run preview:mail` | Writes the site's emails as web pages into `email-previews/` so you can look at them without sending anything |
 
 ## The API reference
 

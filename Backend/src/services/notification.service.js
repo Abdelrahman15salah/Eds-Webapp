@@ -2,6 +2,7 @@ import { Notification } from "../models/Notification.model.js";
 import { User } from "../models/User.model.js";
 import { Enrollment } from "../models/Enrollment.model.js";
 import { getMailer } from "./mail/index.js";
+import { renderEmail as renderBrandedEmail, siteUrl } from "./mail/template.js";
 
 const MAX_EMAIL_ATTEMPTS = 5;
 const EMAIL_RETRY_MS = 60 * 1000;
@@ -10,7 +11,6 @@ const STUCK_MS = 10 * 60 * 1000;
 const cairo = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" });
 export const cairoTime = (d) => `${cairo.format(new Date(d))} (Cairo time)`;
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // ---- who should hear about something ----
 
@@ -70,10 +70,19 @@ export const notifyUsers = async ({ users, type, title, body = "", link, dedupeK
 // ---- email delivery (runs in the background tick) ----
 
 const renderEmail = (n) => {
-  const text = `${n.title}\n\n${n.emailText || n.body}\n\n- EDS Academy`;
-  const html = `<h3>${esc(n.title)}</h3><p>${esc(n.emailText || n.body).replace(/\n/g, "<br>")}</p><p>- EDS Academy</p>`;
-  return { subject: n.title, text, html };
+  const open = siteUrl("/app/notifications");
+  return renderBrandedEmail({
+    subject: n.title,
+    preheader: String(n.body ?? "").slice(0, 110),
+    eyebrow: "Notification",
+    heading: n.title,
+    paragraphs: String(n.emailText || n.body || "").split(/\n{2,}/),
+    ...(open ? { button: { label: "Open Exotic Dental Solutions", url: open } } : {}),
+    unsubscribe: true,
+  });
 };
+
+export const renderNotificationEmail = renderEmail; // for the email preview script
 
 // Sends pending emails one by one. A failure is retried a few times, then marked failed.
 export const sendPendingEmails = async ({ limit = 50, now = new Date() } = {}) => {
