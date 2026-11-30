@@ -21,7 +21,13 @@ export function useTheme(): [Theme, () => void] {
   const theme = useSyncExternalStore(subscribe, read, () => "dark" as Theme);
   const toggle = useCallback(() => {
     const next: Theme = read() === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+    };
+    // The whole page cross-fades (pictures included) where the browser can; otherwise, or with reduced motion, it switches at once.
+    const vt = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
+    if (vt && !matchMedia("(prefers-reduced-motion: reduce)").matches) vt.call(document, apply);
+    else apply();
     try {
       localStorage.setItem(KEY, next);
     } catch {

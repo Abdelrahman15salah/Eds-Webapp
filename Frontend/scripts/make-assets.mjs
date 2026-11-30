@@ -25,6 +25,12 @@ for (const [from, to, resize, webp] of jobs) {
   console.log(to.padEnd(22), `${info.width}x${info.height}`, `${Math.round(info.size / 1024)} KB`);
 }
 
+// light-mode backgrounds: the same pictures with the darkness turned into light (colors keep their hue), so the page keeps its look
+for (const n of ["hero", "nebula", "horizon"]) {
+  const info = await sharp(path.join(OUT, `bg-${n}.webp`)).negate({ alpha: false }).modulate({ hue: 180, saturation: 0.7, brightness: 1.05 }).webp({ quality: 62 }).toFile(path.join(OUT, `bg-${n}-light.webp`));
+  console.log(`bg-${n}-light.webp`.padEnd(22), `${info.width}x${info.height}`, `${Math.round(info.size / 1024)} KB`);
+}
+
 // browser tab icon
 const icon = await sharp(path.join(SRC, "New Logo/EDS Icon New Transparent.png")).resize(256, 256, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
 fs.writeFileSync(path.resolve("src/app/icon.png"), icon);
