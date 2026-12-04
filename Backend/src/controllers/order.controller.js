@@ -3,6 +3,7 @@ import { AppError, forbidden } from "../utils/AppError.js";
 import { hasRole } from "../utils/roles.js";
 import { objectId } from "../validators/user.validators.js";
 import { listOrdersQuery } from "../validators/order.validators.js";
+import { currencyOf } from "../utils/geo.js";
 import { cancelOrder, createOrder, markPaid, priceCart } from "../services/order.service.js";
 import { recordAudit } from "../services/audit.service.js";
 
@@ -56,7 +57,7 @@ const assertStudent = (user) => {
 // Price preview for the cart. Writes nothing.
 export const quote = async (req, res) => {
   assertStudent(req.user);
-  const priced = await priceCart(req.user, req.body.items);
+  const priced = await priceCart(req.user, req.body.items, currencyOf(req));
   res.json({
     success: true,
     data: {
@@ -70,7 +71,7 @@ export const quote = async (req, res) => {
 
 export const create = async (req, res) => {
   assertStudent(req.user);
-  const order = await createOrder(req.user, req.body.items);
+  const order = await createOrder(req.user, req.body.items, currencyOf(req));
   res.status(201).json({ success: true, data: { order: publicOrder(order) } });
 };
 

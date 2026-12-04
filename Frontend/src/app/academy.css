@@ -12,13 +12,13 @@
 
 .tiers { list-style: none; display: grid; gap: 0.4rem; margin-top: 0.7rem; font-size: 0.9rem; color: var(--muted); }
 
-.mod { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-radius: var(--radius-md); border: 1px solid var(--border); background: rgb(var(--ink-rgb) / 3%); transition: border-color 0.15s; }
+.mod { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; padding: 1rem 1.2rem; border-radius: var(--radius-md); border: 1px solid var(--border); background: rgb(var(--ink-rgb) / 3%); transition: border-color 0.15s; }
 a.mod:hover { border-color: var(--border-gold); }
 .mod-n { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; color: var(--gold-ink-2); border: 1px solid var(--border-gold); }
-.mod-main { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
+.mod-main { flex: 1 1 13rem; min-width: 0; display: grid; gap: 0.15rem; }
 .mod-main p { margin: 0; }
-.mod-side { flex: none; display: flex; align-items: center; gap: 0.6rem; }
-@media (max-width: 640px) { .mod { flex-wrap: wrap; } .mod-side { width: 100%; justify-content: flex-end; } }
+.mod-side { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-left: auto; } /* the buttons drop under the title when the row is too narrow */
+@media (max-width: 640px) { .mod-side { width: 100%; } }
 
 /* Viewing materials */
 .protected { user-select: none; -webkit-user-select: none; }

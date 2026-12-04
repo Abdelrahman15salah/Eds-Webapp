@@ -6,7 +6,7 @@ const ZIP = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(6
 
 // Makes a case the way the customer's browser would, so a test can start from "the case is sent".
 async function sendCase(patient: string) {
-  const c = await Api.as("student");
+  const c = await Api.as("student", { "CF-IPCountry": "US" }); // a customer abroad: the case is in dollars and pays with PayPal
   const made = await c.must(c.post("/lab/cases", { currency: "USD", patient, doctor: "Dr Sara", clinic: "Smile Clinic", groups: [{ restoration: "Crown", material: "Zircon", teeth: ["UR1", "UR2"] }] }));
   const id = made.case.id as string;
   const f = await c.must(c.post(`/lab/cases/${id}/files`, { category: "scan", fileName: "scan.stl", mimeType: "model/stl", size: STL.length }));

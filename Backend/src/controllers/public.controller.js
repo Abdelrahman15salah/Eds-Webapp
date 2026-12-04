@@ -4,20 +4,21 @@ import { AppError, badRequest } from "../utils/AppError.js";
 import { escapeRegex } from "../utils/regex.js";
 import { listCoursesQuery } from "../validators/course.validators.js";
 import { thumbnailUrl } from "../services/thumbnail.service.js";
+import { currencyOf, countryOf } from "../utils/geo.js";
+import { priceFor } from "../utils/pricing.js";
 import { getDiscountTiers } from "../services/order.service.js";
 
 // What a visitor who is not signed in may see: published courses and their published module titles.
 // Never materials, sessions, assignments, instructors' contact details or draft/archived content.
 const person = (u) => ({ id: String(u._id), name: u.userName });
 
-const card = async (c, moduleCount) => ({
+const card = async (c, moduleCount, currency) => ({
   id: String(c._id),
   slug: c.slug ?? null,
   title: c.title,
   description: c.description,
   category: c.category ?? null,
-  price: c.price,
-  currency: c.currency,
+  ...priceFor(c, currency),
   thumbnailUrl: await thumbnailUrl(c),
   instructors: (c.instructors ?? []).map(person),
   moduleCount,
@@ -44,7 +45,7 @@ export const listCourses = async (req, res) => {
   res.json({
     success: true,
     data: {
-      courses: await Promise.all(courses.map((c) => card(c, byCourse[String(c._id)] ?? 0))),
+      courses: await Promise.all(courses.map((c) => card(c, byCourse[String(c._id)] ?? 0, currencyOf(req)))),
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     },
   });
@@ -64,13 +65,12 @@ export const getCourse = async (req, res) => {
     success: true,
     data: {
       course: {
-        ...(await card(course, modules.length)),
+        ...(await card(course, modules.length, currencyOf(req))),
         modules: modules.map((m) => ({
           id: String(m._id),
           title: m.title,
           description: m.description,
-          price: m.price,
-          currency: m.currency,
+          ...priceFor(m, currencyOf(req)),
           order: m.order,
           isRequired: m.isRequired,
           instructors: (m.instructors ?? []).map(person),
@@ -83,4 +83,9 @@ export const getCourse = async (req, res) => {
 // The discount table the cart will apply: more modules in one order, bigger discount.
 export const discountTiers = async (req, res) => {
   res.json({ success: true, data: { tiers: await getDiscountTiers() } });
+};
+
+// Where the visitor is and the currency they will see. The website asks this once.
+export const geo = async (req, res) => {
+  res.json({ success: true, data: { country: countryOf(req), currency: currencyOf(req) } });
 };

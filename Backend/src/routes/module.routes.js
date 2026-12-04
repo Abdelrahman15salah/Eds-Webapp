@@ -44,5 +44,6 @@ router.delete("/:id/completions/:userId", certs.unmarkComplete);
 router.put("/:id/instructors", requireRole("SuperAdmin"), validateBody(setInstructorsSchema), modules.setModuleInstructors);
 router.post("/:id/archive", requireRole("SuperAdmin"), modules.archiveModule);
 router.post("/:id/restore", requireRole("SuperAdmin"), modules.restoreModule);
+router.delete("/:id", requireRole("SuperAdmin"), modules.deleteModule);
 
 export default router;

@@ -16,8 +16,9 @@ const BASE = "http://localhost:3100";
 export class Api {
   private constructor(private ctx: APIRequestContext, private csrf: string) {}
 
-  static async as(who: Who | string): Promise<Api> {
-    const ctx = await request.newContext({ baseURL: BASE });
+  // `headers` lets a test pretend to be somewhere else, e.g. { "CF-IPCountry": "US" } for a visitor from the United States.
+  static async as(who: Who | string, headers?: Record<string, string>): Promise<Api> {
+    const ctx = await request.newContext({ baseURL: BASE, extraHTTPHeaders: headers });
     const res = await ctx.post("/auth/login", { data: { email: who in USERS ? USERS[who as Who] : who, password: PASSWORD } });
     expect(res.ok(), `sign in as ${who}`).toBeTruthy();
     const csrf = (await ctx.storageState()).cookies.find((c) => c.name === "csrf_token")?.value ?? "";

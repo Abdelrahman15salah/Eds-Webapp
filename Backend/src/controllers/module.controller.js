@@ -2,6 +2,7 @@ import { Module } from "../models/Module.model.js";
 import { hasRole } from "../utils/roles.js";
 import { badRequest, conflict, forbidden } from "../utils/AppError.js";
 import { MODULE_AUDIT_FIELDS, auditChange, recordAudit, snapshot } from "../services/audit.service.js";
+import { deleteModule as removeModule } from "../services/catalogDelete.service.js";
 import { publicModule } from "../utils/catalog.serializers.js";
 import {
   assertCanManageModule,
@@ -11,6 +12,7 @@ import {
   loadCourseFor,
   loadModuleFor,
 } from "../services/catalog.service.js";
+import { currencyOf } from "../utils/geo.js";
 import { objectId } from "../validators/user.validators.js";
 import { MODULE_INSTRUCTOR_FIELDS } from "../validators/course.validators.js";
 
@@ -19,7 +21,8 @@ export const listModules = async (req, res) => {
   const filter = { course: course._id };
   if (!isStaff(req.user)) filter.status = "published";
   const modules = await Module.find(filter).sort({ order: 1 }).populate("instructors", "userName");
-  res.json({ success: true, data: { modules: modules.map(publicModule) } });
+  const view = isStaff(req.user) ? undefined : { currency: currencyOf(req) };
+  res.json({ success: true, data: { modules: modules.map((m) => publicModule(m, view)) } });
 };
 
 export const createModule = async (req, res) => {
@@ -45,7 +48,7 @@ export const createModule = async (req, res) => {
 
 export const getModule = async (req, res) => {
   const mod = await loadModuleFor(req.user, objectId.parse(req.params.id));
-  res.json({ success: true, data: { module: publicModule(mod) } });
+  res.json({ success: true, data: { module: publicModule(mod, isStaff(req.user) ? undefined : { currency: currencyOf(req) }) } });
 };
 
 export const updateModule = async (req, res) => {
@@ -79,7 +82,7 @@ export const setModuleInstructors = async (req, res) => {
   res.json({ success: true, data: { module: publicModule(mod) } });
 };
 
-// Modules are archived, never hard-deleted. Archived modules keep their position.
+// Archived modules keep their position. Deleting is only possible for a module nobody has bought or worked on.
 const setStatus = (action, allowed, to, errCode, errMsg) => async (req, res) => {
   const mod = await loadModuleFor(req.user, objectId.parse(req.params.id));
   if (!allowed(mod.status)) throw conflict(errMsg, errCode);
@@ -125,4 +128,11 @@ export const listMine = async (req, res) => {
     success: true,
     data: { modules: modules.map((m) => ({ ...publicModule(m), course: { id: String(m.course?._id), title: m.course?.title, status: m.course?.status } })) },
   });
+};
+
+export const deleteModule = async (req, res) => {
+  const mod = await loadModuleFor(req.user, objectId.parse(req.params.id));
+  await removeModule(mod);
+  await recordAudit(req, { action: "module.delete", entityType: "module", entityId: mod._id, meta: { title: mod.title, course: String(mod.course) } });
+  res.json({ success: true, data: { deleted: true } });
 };

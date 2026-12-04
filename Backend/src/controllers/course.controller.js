@@ -8,12 +8,14 @@ import { AppError, conflict } from "../utils/AppError.js";
 import { Order } from "../models/Order.model.js";
 import { Enrollment } from "../models/Enrollment.model.js";
 import { getCourseAccess } from "../services/enrollment.service.js";
+import { currencyOf } from "../utils/geo.js";
 import { slugify } from "../utils/slug.js";
 import { resolveUpload, signatureMatches } from "../utils/fileTypes.js";
 import { getStorage } from "../services/storage/index.js";
 import { newKey } from "../services/material.service.js";
 import { thumbnailUrl, uploadTtl } from "../services/thumbnail.service.js";
 import { listCoursesQuery } from "../validators/course.validators.js";
+import { deleteCourse as removeCourse } from "../services/catalogDelete.service.js";
 
 const sortSpec = (sort) =>
   sort.startsWith("-") ? { [sort.slice(1)]: -1, _id: -1 } : { [sort]: 1, _id: 1 };
@@ -43,11 +45,14 @@ export const listCourses = async (req, res) => {
   res.json({
     success: true,
     data: {
-      courses: await Promise.all(courses.map(async (c) => ({ ...publicCourse(c), thumbnailUrl: await thumbnailUrl(c) }))),
+      courses: await Promise.all(courses.map(async (c) => ({ ...publicCourse(c, undefined, viewFor(req)), thumbnailUrl: await thumbnailUrl(c) }))),
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     },
   });
 };
+
+// Students see prices in the currency of their country; staff see the main price and both prices.
+const viewFor = (req) => (isStaff(req.user) ? undefined : { currency: currencyOf(req) });
 
 export const createCourse = async (req, res) => {
   await assertInstructors(req.body.instructors);
@@ -81,7 +86,7 @@ export const getCourse = async (req, res) => {
   early?.catch(() => {}); // if the course turns out not to exist, nobody waits for these
   const course = await loadCourseFor(req.user, req.params.id);
   const [modules, access] = await (early ?? rest(course._id));
-  res.json({ success: true, data: { course: { ...publicCourse(course, modules), thumbnailUrl: await thumbnailUrl(course) }, ...(access ? { access } : {}) } });
+  res.json({ success: true, data: { course: { ...publicCourse(course, modules, viewFor(req)), thumbnailUrl: await thumbnailUrl(course) }, ...(access ? { access } : {}) } });
 };
 
 export const updateCourse = async (req, res) => {
@@ -116,8 +121,8 @@ export const setCourseInstructors = async (req, res) => {
   res.json({ success: true, data: { course: publicCourse(course) } });
 };
 
-// Courses are never hard-deleted: archiving hides them from the catalog but keeps
-// the data (and, from Stage 2, access for students who already bought it).
+// Archiving hides a course from the catalog but keeps the data and the access of students who already bought it.
+// Deleting is only possible for a course nobody has bought or worked on (see catalogDelete.service.js).
 const setStatus = (action, from, to, errCode, errMsg) => async (req, res) => {
   const course = await loadCourseFor(req.user, req.params.id);
   if (!from(course.status)) throw conflict(errMsg, errCode);
@@ -179,4 +184,11 @@ export const removeThumbnail = async (req, res) => {
   await course.save();
   await recordAudit(req, { action: "course.thumbnail", entityType: "course", entityId: course._id, meta: { set: false } });
   res.json({ success: true, data: { course: { ...publicCourse(course), thumbnailUrl: null } } });
+};
+
+export const deleteCourse = async (req, res) => {
+  const course = await loadCourseFor(req.user, req.params.id);
+  await removeCourse(course);
+  await recordAudit(req, { action: "course.delete", entityType: "course", entityId: course._id, meta: { title: course.title } });
+  res.json({ success: true, data: { deleted: true } });
 };

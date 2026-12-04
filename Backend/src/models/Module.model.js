@@ -21,6 +21,8 @@ const moduleSchema = new mongoose.Schema(
       min: [0, "Price cannot be negative"],
       validate: { validator: Number.isInteger, message: "Price must be an integer (piasters)" },
     },
+    // Optional second price in the other currency (EGP <-> USD), shown to visitors from the other region.
+    altPrice: { type: Number, min: 0, default: undefined, validate: { validator: (v) => v == null || Number.isInteger(v), message: "Price must be an integer (minor units)" } },
     // 1-based position inside the course.
     order: { type: Number, required: true, min: 1 },
     // Optional modules are a bonus: they do not affect course completion.

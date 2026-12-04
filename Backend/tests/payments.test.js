@@ -71,12 +71,14 @@ describe("which methods are offered", () => {
     const egp = await api("get", "/payments/methods?currency=EGP", "sara");
     expect(egp.body.data.methods.map((m) => m.method).sort()).toEqual(["card", "fawry"]);
     const usd = await api("get", "/payments/methods?currency=USD", "sara");
-    expect(usd.body.data.methods.map((m) => m.method)).toEqual(["paypal"]);
+    expect(usd.body.data.methods.map((m) => m.method).sort()).toEqual(["card", "paypal"]); // card works in both regions
 
     await enableInstapay();
     const after = await api("get", "/payments/methods?currency=EGP", "sara");
     expect(after.body.data.methods.map((m) => m.method)).toContain("instapay");
     expect((await api("get", "/payments/methods?currency=USD", "sara")).body.data.methods.map((m) => m.method)).not.toContain("instapay");
+    // transfers are for Egypt only: bank transfer is offered in EGP and never in USD
+    expect((await api("get", "/payments/methods?currency=USD", "sara")).body.data.methods.map((m) => m.method)).not.toContain("bank_transfer");
     expect((await api("get", "/payments/methods?currency=GBP", "sara")).status).toBe(400);
   });
 

@@ -209,3 +209,7 @@ a, button, .btn, .seg button { touch-action: manipulation; }
 :root[data-theme="light"] .nav a[aria-current="page"]::before { background: var(--purple); box-shadow: 0 0 10px rgb(var(--purple-rgb) / 50%); }
 :root[data-theme="light"] .empty { border-color: rgb(var(--purple-rgb) / 35%); background: rgb(var(--violet-rgb) / 7%); }
 :root[data-theme="light"] .empty .ic { color: var(--purple); background: rgb(var(--purple-rgb) / 10%); border-color: rgb(var(--purple-rgb) / 30%); }
+
+/* Rows with many actions (admin module list) use the full width, and icon-only buttons stay small */
+.list.list-one { grid-template-columns: 1fr; }
+.btn-icon { width: 36px; min-width: 36px; padding: 0; }

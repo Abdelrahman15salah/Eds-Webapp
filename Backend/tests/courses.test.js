@@ -172,10 +172,6 @@ describe("courses: update / delete / instructors", () => {
     expect((await api("post", `/courses/${c.id}/restore`, "admin")).body.error.code).toBe("NOT_ARCHIVED");
   });
 
-  it("there is no hard-delete endpoint", async () => {
-    const c = await makeCourse();
-    expect((await api("delete", `/courses/${c.id}`, "admin")).status).toBe(404);
-  });
 });
 
 describe("currency", () => {
@@ -410,7 +406,6 @@ describe("modules", () => {
     expect((await api("post", `/modules/${b.id}/archive`, "admin")).body.error.code).toBe("ALREADY_ARCHIVED");
     expect((await api("get", `/courses/${c.id}/modules`, "student")).body.data.modules.map((m) => m.title)).toEqual(["AAA"]);
     expect((await api("get", `/modules/${b.id}`, "student")).status).toBe(404);
-    expect((await api("delete", `/modules/${b.id}`, "admin")).status).toBe(404);
     expect(await Module.countDocuments()).toBe(2);
     expect(a.order).toBe(1);
   });

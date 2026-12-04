@@ -5,6 +5,7 @@ import { Enrollment, scopeKeyFor } from "../models/Enrollment.model.js";
 import { Order } from "../models/Order.model.js";
 import { Counter, Setting } from "../models/Setting.model.js";
 import { AppError, badRequest, conflict } from "../utils/AppError.js";
+import { priceFor } from "../utils/pricing.js";
 import { ensureEnrollment } from "./enrollment.service.js";
 
 export const DISCOUNT_KEY = "discountTiers";
@@ -18,10 +19,16 @@ export const getDiscountTiers = async () => {
 export const percentFor = (tiers, moduleCount) =>
   tiers.filter((t) => moduleCount >= t.minModules).reduce((best, t) => Math.max(best, t.percent), 0);
 
+const unit = (doc, region) => {
+  const p = priceFor(doc, region);
+  return { unitPrice: p.price, currency: p.currency };
+};
+
 const unavailable = (what) => new AppError(400, "ITEM_UNAVAILABLE", `${what} is not available for purchase`);
 
 // Validates a cart and computes every price. Does not write anything.
-export const priceCart = async (user, rawItems) => {
+// `region` is the buyer's currency (from their country): each item is priced in it when it is sold in it, else at its main price.
+export const priceCart = async (user, rawItems, region) => {
   // 1. Load and validate items
   const seen = new Set();
   const lines = [];
@@ -32,12 +39,12 @@ export const priceCart = async (user, rawItems) => {
     if (it.courseId) {
       const course = await Course.findById(it.courseId);
       if (!course || course.status !== "published") throw unavailable("Course");
-      lines.push({ type: "course", course, title: course.title, unitPrice: course.price, currency: course.currency });
+      lines.push({ type: "course", course, title: course.title, ...unit(course, region) });
     } else {
       const mod = await Module.findById(it.moduleId);
       const course = mod && (await Course.findById(mod.course));
       if (!mod || mod.status !== "published" || !course || course.status !== "published") throw unavailable("Module");
-      lines.push({ type: "module", course, module: mod, title: mod.title, unitPrice: mod.price, currency: mod.currency });
+      lines.push({ type: "module", course, module: mod, title: mod.title, ...unit(mod, region) });
     }
   }
 
@@ -168,8 +175,8 @@ export const markPaid = async (orderId, actor, { method, reference } = {}) => {
   throw conflict("Cancelled orders cannot be paid", "ORDER_CANCELLED");
 };
 
-export const createOrder = async (user, rawItems) => {
-  const priced = await priceCart(user, rawItems);
+export const createOrder = async (user, rawItems, region) => {
+  const priced = await priceCart(user, rawItems, region);
   const order = await Order.create({ ...priced, number: await nextNumber(), user: user._id });
   // Free orders need no payment step.
   if (order.total === 0) return markPaid(order._id, null, { method: "free", reference: "auto" });

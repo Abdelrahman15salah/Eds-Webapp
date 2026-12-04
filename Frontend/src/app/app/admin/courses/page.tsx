@@ -4,12 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { LibraryBig, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { money } from "@/lib/api";
+import { pricesLabel, type Prices } from "@/lib/pricing";
 import { useFetch } from "@/lib/useFetch";
 import { Alert, PageHead, Spinner } from "@/components/ui";
 import NewCourse from "@/components/admin/NewCourse";
 
-type Row = { id: string; title: string; category: string | null; price: number; currency: "EGP" | "USD"; status: "draft" | "published" | "archived"; instructors: { id: string; name: string }[] };
+type Row = { id: string; title: string; category: string | null; price: number; currency: "EGP" | "USD"; prices: Prices; status: "draft" | "published" | "archived"; instructors: { id: string; name: string }[] };
 
 export default function AdminCourses() {
   const router = useRouter();
@@ -38,7 +38,7 @@ export default function AdminCourses() {
                 <tr key={c.id}>
                   <td><Link href={`/app/admin/courses/${c.id}`}><b>{c.title}</b></Link>{c.category ? <><br /><small className="hint">{c.category}</small></> : null}</td>
                   <td>{c.instructors.map((i) => i.name).join(", ") || <span className="hint">None yet</span>}</td>
-                  <td>{money(c.price, c.currency)}</td>
+                  <td>{pricesLabel(c.prices, c)}</td>
                   <td><span className="badge" style={c.status === "published" ? { color: "var(--success)", borderColor: "var(--success)" } : undefined}>{c.status}</span></td>
                 </tr>
               ))}

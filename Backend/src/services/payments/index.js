@@ -6,12 +6,12 @@ import { paypalProvider } from "./paypal.driver.js";
 // Every way a student can pay. "online" methods go through a provider; "manual" ones are bank-style
 // transfers that a SuperAdmin approves after seeing the student's proof.
 export const METHODS = {
-  card: { label: "Card", kind: "online", group: "online", currencies: ["EGP"] },
+  card: { label: "Card", kind: "online", group: "online", currencies: ["EGP", "USD"] },
   fawry: { label: "Fawry", kind: "online", group: "online", currencies: ["EGP"] },
   paypal: { label: "PayPal", kind: "online", group: "paypal", currencies: ["USD"] },
   instapay: { label: "InstaPay", kind: "manual", currencies: ["EGP"] },
   vodafone_cash: { label: "Vodafone Cash", kind: "manual", currencies: ["EGP"] },
-  bank_transfer: { label: "Bank transfer", kind: "manual", currencies: ["EGP", "USD"] },
+  bank_transfer: { label: "Bank transfer", kind: "manual", currencies: ["EGP"] },
 };
 export const MANUAL_METHODS = Object.keys(METHODS).filter((m) => METHODS[m].kind === "manual");
 

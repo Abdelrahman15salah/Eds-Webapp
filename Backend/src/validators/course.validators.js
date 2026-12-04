@@ -30,6 +30,7 @@ export const createCourseSchema = z.object({
   category: z.string().trim().min(1).max(60).optional(),
   currency: currency.optional(),
   price,
+  altPrice: price.nullable().optional(),
   instructors: idList.optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
 });
@@ -42,6 +43,7 @@ export const updateCourseSchema = z
     category: z.string().trim().min(1).max(60).nullable().optional(),
     currency: currency.optional(),
     price: price.optional(),
+    altPrice: price.nullable().optional(),
     status: z.enum(["draft", "published", "archived"]).optional(),
   })
   .refine(atLeastOne, "Provide at least one field to update");
@@ -52,6 +54,7 @@ export const createModuleSchema = z.object({
   title,
   description: description.optional(),
   price,
+  altPrice: price.nullable().optional(),
   isRequired: z.boolean().optional(),
   instructors: idList.optional(),
   status: z.enum(["draft", "published"]).optional(),
@@ -63,6 +66,7 @@ export const updateModuleSchema = z
     title: title.optional(),
     description: description.optional(),
     price: price.optional(),
+    altPrice: price.nullable().optional(),
     isRequired: z.boolean().optional(),
     status: z.enum(["draft", "published"]).optional(),
   })

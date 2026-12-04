@@ -27,7 +27,7 @@ Test accounts (password for all: `Passw0rdOk`):
 | `instructor@eds.test` | Instructor |
 | `student@eds.test` | Student (also a Lab customer) |
 
-Change the port with `DEV_PORT`, and the website address it trusts with `DEV_FRONTEND_URL`.
+Set `DEV_COUNTRY=US` (or `EG`) to pretend every visitor is from that country and see the prices change (see `PRICING.md`). Change the port with `DEV_PORT`, and the website address it trusts with `DEV_FRONTEND_URL`.
 
 To try file storage and video for real while keeping the throwaway database, set `DEV_REAL_DRIVERS` to `storage`, `video` or `storage,video` (PowerShell: `$env:DEV_REAL_DRIVERS = "storage,video"`). Those drivers are then taken from `.env` instead of being faked. Email and payments stay fake. See "Testing with a real video" in `STORAGE.md`.
 

@@ -31,6 +31,7 @@ router.post("/", admin, validateBody(createCourseSchema), courses.createCourse);
 router.patch("/:id", admin, validateBody(updateCourseSchema), courses.updateCourse);
 router.post("/:id/archive", admin, courses.archiveCourse);
 router.post("/:id/restore", admin, courses.restoreCourse);
+router.delete("/:id", admin, courses.deleteCourse);
 // Announcements: instructors of the course (or SuperAdmin) post; enrolled students read.
 router.get("/:id/announcements", announcements.listAnnouncements);
 router.post("/:id/announcements", validateBody(createAnnouncementSchema), announcements.createAnnouncement);

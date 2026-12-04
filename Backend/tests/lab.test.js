@@ -21,6 +21,8 @@ let tok;
 const api = (method, path, who, body) => {
   const r = request(app)[method](path);
   if (who) r.set("Authorization", `Bearer ${tok[who]}`);
+  // The case currency follows the visitor's country: these tests say which one they mean in the body (USD = a visitor from the US).
+  if (body?.currency === "USD") r.set("CF-IPCountry", "US");
   return body === undefined ? r : r.send(body);
 };
 

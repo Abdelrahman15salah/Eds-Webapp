@@ -35,7 +35,10 @@ export default function CaseForm() {
   const [patient, setPatient] = useState("");
   const [doctor, setDoctor] = useState("");
   const [clinic, setClinic] = useState("");
-  const [currency, setCurrency] = useState<Currency>("USD");
+  // The currency follows the visitor's country (the server decides); a draft keeps the one it was started with.
+  const geo = useFetch<{ currency: Currency }>("/public/geo");
+  const [draftCurrency, setDraftCurrency] = useState<Currency | null>(null);
+  const currency: Currency = draftCurrency ?? geo.data?.currency ?? "EGP";
   const [notation, setNotation] = useState<Notation>("fdi");
   const [groups, setGroups] = useState<GroupInput[]>([emptyGroup()]);
   const [active, setActive] = useState(0);
@@ -66,7 +69,7 @@ export default function CaseForm() {
         setPatient(c.patient);
         setDoctor(c.doctor);
         setClinic(c.clinic);
-        setCurrency(c.currency);
+        setDraftCurrency(c.currency);
         setNotation(c.notation);
         setGroups(
           c.groups.map((g) => ({
@@ -104,7 +107,7 @@ export default function CaseForm() {
     let alive = true;
     const t = setTimeout(() => {
       api
-        .post<{ quote: Quote }>("/public/lab/quote", { currency, groups: complete.map(toApiGroup), pinkPorcelain, rush })
+        .post<{ quote: Quote }>("/public/lab/quote", { groups: complete.map(toApiGroup), pinkPorcelain, rush })
         .then((d) => alive && setQuote(d.quote))
         .catch(() => alive && setQuote(null));
     }, 350);
@@ -129,7 +132,6 @@ export default function CaseForm() {
   const shownQuote = complete.length ? quote : null;
 
   const payload = () => ({
-    currency,
     patient: patient.trim(),
     doctor: doctorName.trim(),
     clinic: clinic.trim(),
@@ -271,17 +273,6 @@ export default function CaseForm() {
                 <Field label="Clinic or laboratory" value={clinic} onChange={(e) => setClinic(e.target.value)} />
               </div>
               <div className="grid grid-2" style={{ gap: "0 1.2rem" }}>
-                <div className="field">
-                  <span>Currency</span>
-                  <div className="seg" role="group" aria-label="Currency">
-                    {(["USD", "EGP"] as Currency[]).map((c) => (
-                      <button key={c} type="button" aria-pressed={currency === c} onClick={() => setCurrency(c)}>
-                        {c}
-                      </button>
-                    ))}
-                  </div>
-                  <small className="hint">Prices and payment methods follow the currency.</small>
-                </div>
                 <div className="field">
                   <span>Tooth numbering</span>
                   <div className="seg" role="group" aria-label="Tooth numbering">

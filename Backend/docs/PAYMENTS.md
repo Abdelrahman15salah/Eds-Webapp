@@ -6,14 +6,14 @@ Students pay for an order (the cart you already have). The order stays `pending`
 
 | Method | Kind | Currency | How it works |
 |---|---|---|---|
-| `card` | online (Paymob) | EGP | redirect to the provider's page |
+| `card` | online (Paymob) | EGP, USD | redirect to the provider's page. USD needs its own Paymob card integration: `PAYMOB_CARD_USD_INTEGRATION_ID` and `PAYMOB_USD_IFRAME_ID` |
 | `fawry` | online (Paymob) | EGP | the student gets a Fawry bill number and pays at an outlet or in the app |
 | `paypal` | online (PayPal) | USD | redirect to PayPal, then a capture step |
 | `instapay` | manual | EGP | transfer, screenshot, SuperAdmin approves |
 | `vodafone_cash` | manual | EGP | transfer, screenshot, SuperAdmin approves |
-| `bank_transfer` | manual | EGP, USD | transfer, screenshot, SuperAdmin approves |
+| `bank_transfer` | manual | EGP | transfer, screenshot, SuperAdmin approves |
 
-`GET /payments/methods?currency=EGP` lists what is on offer. A manual method appears only after SuperAdmin enables it with the account details (`PUT /settings/payment-methods`). Online methods are switched on by server configuration.
+Which currency a customer pays in follows their country (Egypt: EGP, elsewhere: USD), see `PRICING.md`. `GET /payments/methods?currency=EGP` lists what is on offer. A manual method appears only after SuperAdmin enables it with the account details (`PUT /settings/payment-methods`). Online methods are switched on by server configuration.
 
 ## The student flow
 

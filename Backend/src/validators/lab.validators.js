@@ -24,7 +24,7 @@ const group = z.object({
 });
 
 const caseFields = {
-  currency: z.enum(["EGP", "USD"]),
+  currency: z.enum(["EGP", "USD"]).optional(), // ignored: the server decides from the visitor's country
   patient: z.string().trim().min(1, "Patient or case ID is required").max(150),
   doctor: text(150).optional(),
   clinic: text(150).optional(),

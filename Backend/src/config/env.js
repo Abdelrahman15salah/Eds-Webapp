@@ -193,6 +193,13 @@ export const config = {
     get paymobIframeId() {
       return required("PAYMOB_IFRAME_ID");
     },
+    // Card payments in USD need their own Paymob card integration (and iframe) that accepts USD.
+    get paymobCardUsdIntegrationId() {
+      return required("PAYMOB_CARD_USD_INTEGRATION_ID");
+    },
+    get paymobUsdIframeId() {
+      return required("PAYMOB_USD_IFRAME_ID");
+    },
     get paymobBaseUrl() {
       return (process.env.PAYMOB_BASE_URL || "https://accept.paymob.com").replace(/\/+$/, "");
     },

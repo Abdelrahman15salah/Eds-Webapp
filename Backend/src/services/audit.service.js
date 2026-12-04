@@ -1,7 +1,7 @@
 import { AuditLog } from "../models/AuditLog.model.js";
 
-export const COURSE_AUDIT_FIELDS = ["title", "description", "category", "price", "currency", "status", "slug", "instructors"];
-export const MODULE_AUDIT_FIELDS = ["title", "description", "price", "currency", "isRequired", "status", "instructors", "order"];
+export const COURSE_AUDIT_FIELDS = ["title", "description", "category", "price", "altPrice", "currency", "status", "slug", "instructors"];
+export const MODULE_AUDIT_FIELDS = ["title", "description", "price", "altPrice", "currency", "isRequired", "status", "instructors", "order"];
 
 const norm = (v) => {
   if (Array.isArray(v)) return v.map((x) => String(x?._id ?? x));

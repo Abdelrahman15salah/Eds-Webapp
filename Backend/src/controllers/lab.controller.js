@@ -1,3 +1,4 @@
+import { currencyOf } from "../utils/geo.js";
 import { LabCase, LabService, LabAddress, DELIVERY_STATUSES } from "../models/LabCase.model.js";
 import { Payment } from "../models/Payment.model.js";
 import { Setting } from "../models/Setting.model.js";
@@ -55,15 +56,17 @@ export const catalog = async (req, res) => {
 };
 
 export const quote = async (req, res) => {
-  res.json({ success: true, data: { quote: await priceCase(req.body) } });
+  const currency = currencyOf(req);
+  res.json({ success: true, data: { quote: { currency, ...(await priceCase({ ...req.body, currency })) } } });
 };
 
 // ---------- customer: build and send a case ----------
 
 const priceFields = (p) => ({ lines: p.lines, unpriced: p.unpriced, subtotal: p.subtotal, rushPercent: p.rushPercent, rushAmount: p.rushAmount, estimate: p.estimate });
 
+// The case currency follows the customer's country (Egypt: EGP, elsewhere: USD) and stays the same for the life of the case.
 export const createCase = async (req, res) => {
-  const b = req.body;
+  const b = { ...req.body, currency: currencyOf(req) };
   validateCaseContent(b);
   const p = await priceCase(b);
   const c = await LabCase.create({
@@ -81,10 +84,11 @@ export const updateCase = async (req, res) => {
   const { c, rights } = await loadCaseFor(req.user, objectId.parse(req.params.id));
   requireOwner(rights);
   if (c.status !== "draft") throw conflict("A case can only be edited before it is sent. Contact EDS for changes", "NOT_DRAFT");
-  const next = { ...c.toObject(), ...req.body };
+  const { currency: _ignored, ...changes } = req.body; // the currency of a case never changes
+  const next = { ...c.toObject(), ...changes };
   validateCaseContent(next);
   const p = await priceCase(next);
-  c.set({ ...req.body, ...priceFields(p) });
+  c.set({ ...changes, ...priceFields(p) });
   await c.save();
   await reply(res, 200, c, { rights, staff: false });
 };

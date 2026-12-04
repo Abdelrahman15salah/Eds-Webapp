@@ -46,13 +46,14 @@ export const paymobProvider = {
       items: [],
     });
     const fawry = payment.method === "fawry";
+    const usd = payment.currency === "USD";
     const key = await call("/api/acceptance/payment_keys", {
       auth_token: token,
       amount_cents: payment.amount,
       expiration: config.payments.onlineExpiryMinutes * 60,
       order_id: registered.id,
       currency: payment.currency,
-      integration_id: Number(fawry ? config.payments.paymobFawryIntegrationId : config.payments.paymobCardIntegrationId),
+      integration_id: Number(fawry ? config.payments.paymobFawryIntegrationId : usd ? config.payments.paymobCardUsdIntegrationId : config.payments.paymobCardIntegrationId),
       billing_data: {
         first_name: user.userName, last_name: "NA", email: user.email, phone_number: user.phoneNumber || "NA",
         apartment: "NA", floor: "NA", street: "NA", building: "NA", shipping_method: "NA", postal_code: "NA", city: "NA", country: "EG", state: "NA",
@@ -60,7 +61,7 @@ export const paymobProvider = {
     });
     const providerRef = String(registered.id);
     if (!fawry) {
-      return { providerRef, redirectUrl: `${config.payments.paymobBaseUrl}/api/acceptance/iframes/${config.payments.paymobIframeId}?payment_token=${key.token}` };
+      return { providerRef, redirectUrl: `${config.payments.paymobBaseUrl}/api/acceptance/iframes/${usd ? config.payments.paymobUsdIframeId : config.payments.paymobIframeId}?payment_token=${key.token}` };
     }
     // Fawry: the student pays the returned bill number at a Fawry outlet or in the Fawry app.
     const bill = await call("/api/acceptance/payments/pay", { source: { identifier: "AGGREGATOR", subtype: "AGGREGATOR" }, payment_token: key.token });

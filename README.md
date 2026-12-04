@@ -47,6 +47,7 @@ cd Frontend; npm run test:e2e    # the browser tests: sign up, buy, learn, grade
 | `Backend/docs/STAFF.md` | Instructor and admin tools, who can see what |
 | `Backend/docs/ASSIGNMENTS.md`, `CERTIFICATES.md`, `LAB.md` | How assignments, certificates and Lab cases work |
 | `Backend/docs/PAYMENTS.md`, `ACCOUNTS.md`, `NOTIFICATIONS.md` | Payments, sign-up and password flows, notifications |
+| `Backend/docs/PRICING.md` | EGP for Egypt, USD for everyone else: how the country is found, two prices per course, Lab, payment methods |
 | `Backend/docs/PERFORMANCE.md` | What makes the site slow, how to measure it (`perf:api`, `perf`), the rules that keep it fast |
 | `Backend/docs/EMAIL.md` | Email setup (Brevo), how the emails look, previewing them |
 | `Backend/docs/STORAGE.md` | Files and videos, view-only protection, video upload |

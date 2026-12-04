@@ -54,8 +54,8 @@ Everything below is allowed for the module's instructors and for SuperAdmin.
 
 | Task | Endpoint |
 |---|---|
-| Courses | `POST /courses`, `PATCH /courses/:id`, `POST /courses/:id/archive` and `/restore`, `PUT /courses/:id/instructors`, thumbnail via `POST /courses/:id/thumbnail` then `/thumbnail/complete` |
-| Modules | `POST /courses/:id/modules`, `PUT /courses/:id/modules/order` (send every module id once), `PATCH /modules/:id`, `PUT /modules/:id/instructors`, `POST /modules/:id/archive` and `/restore` |
+| Courses | `POST /courses`, `PATCH /courses/:id`, `POST /courses/:id/archive` and `/restore`, `DELETE /courses/:id` (only if nobody bought or worked on it, else `409 HAS_HISTORY`: archive instead; removes its modules, files, videos, sessions and assignments), `PUT /courses/:id/instructors`, thumbnail via `POST /courses/:id/thumbnail` then `/thumbnail/complete` |
+| Modules | `POST /courses/:id/modules`, `PUT /courses/:id/modules/order` (send every module id once), `PATCH /modules/:id`, `PUT /modules/:id/instructors`, `POST /modules/:id/archive` and `/restore`, `DELETE /modules/:id` (same rule as courses) |
 | Orders | `GET /orders` (all), `POST /orders/:id/pay` (money received outside the site: `method` + `reference`), `POST /orders/:id/cancel` |
 | Access | `GET /enrollments`, `POST /enrollments` (grant a course **or** a module, never both), `POST /enrollments/:id/revoke` |
 | Certificates | `GET /certificates`, `POST /certificates/:id/approve`, `/revoke` (needs a reason), `/reinstate` |

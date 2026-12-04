@@ -132,7 +132,7 @@ test.describe.serial("the SuperAdmin", () => {
     const dialog = page.getByRole("dialog", { name: "New course" });
     await dialog.getByLabel("Title", { exact: true }).fill("Digital Smile Design");
     await dialog.getByLabel("Category").fill("Esthetics");
-    await dialog.getByLabel("Full price").fill("4500");
+    await dialog.getByLabel("Full price in Egypt (EGP)").fill("4500");
     await dialog.getByLabel("Status").selectOption("published");
     await dialog.getByRole("button", { name: "Create course" }).click();
 
@@ -143,7 +143,7 @@ test.describe.serial("the SuperAdmin", () => {
     await page.getByRole("button", { name: "New module" }).click();
     const mod = page.getByRole("dialog", { name: "New module" });
     await mod.getByLabel("Title", { exact: true }).fill("Photo protocol");
-    await mod.getByLabel(/Price/).fill("1500");
+    await mod.getByLabel("Price in Egypt (EGP)").fill("1500");
     await mod.getByLabel("Status").selectOption("published");
     await mod.getByRole("button", { name: "Save module" }).click();
     await expect(page.locator(".mod", { hasText: "Photo protocol" })).toContainText("1,500.00");
@@ -164,6 +164,40 @@ test.describe.serial("the SuperAdmin", () => {
     await dialog.getByLabel("Category").fill("Prosthodontics & Crowns");
     await dialog.getByRole("button", { name: "Save course" }).click();
     await expect(page.getByText(/Prosthodontics & Crowns/).first()).toBeVisible();
+  });
+
+  test("archives, restores and deletes modules and courses, but never something students own", async ({ page }) => {
+    const api = await Api.as("admin");
+    const { course } = await api.must(api.post("/courses", { title: "Scratch to delete", price: 100000 }));
+    await api.must(api.post(`/courses/${course.id}/modules`, { title: "Scratch module", price: 50000 }));
+    await page.goto(`/app/admin/courses/${course.id}`);
+    const row = page.locator(".mod", { hasText: "Scratch module" });
+
+    await row.getByRole("button", { name: "Archive Scratch module" }).click();
+    await page.getByRole("dialog", { name: "Archive module?" }).getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(row.locator(".badge")).toHaveText("archived");
+    await row.getByRole("button", { name: "Restore Scratch module" }).click();
+    await expect(row.locator(".badge")).toHaveText("draft");
+
+    await row.getByRole("button", { name: "Delete Scratch module" }).click();
+    await page.getByRole("dialog", { name: "Delete module?" }).getByRole("button", { name: "Delete for good" }).click();
+    await expect(row).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Archive", exact: true }).click();
+    await page.getByRole("dialog", { name: "Archive course?" }).getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Restore", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("dialog", { name: "Delete course?" }).getByRole("button", { name: "Delete for good" }).click();
+    await expect(page).toHaveURL(/\/app\/admin\/courses$/);
+    await expect(page.getByText("Scratch to delete")).toHaveCount(0);
+
+    // the demo course was bought by the demo student: deleting is refused, with the reason shown
+    const { courseId } = await demo();
+    await page.goto(`/app/admin/courses/${courseId}`);
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete course?" });
+    await dialog.getByRole("button", { name: "Delete for good" }).click();
+    await expect(dialog).toContainText("Archive it instead");
   });
 
   test("sees orders and enrollments, grants access and takes it back", async ({ page }) => {
