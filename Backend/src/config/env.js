@@ -127,6 +127,16 @@ export const config = {
     get tokenKey() {
       return required("BUNNY_TOKEN_KEY");
     },
+    // Optional: downloadable videos. Needs MP4 Fallback on the Bunny library and the pull zone's hostname and Token Authentication key.
+    get cdnHostname() {
+      return process.env.BUNNY_CDN_HOSTNAME || "";
+    },
+    get cdnTokenKey() {
+      return process.env.BUNNY_CDN_TOKEN_KEY || "";
+    },
+    get downloadFile() {
+      return process.env.BUNNY_DOWNLOAD_FILE || "play_720p.mp4";
+    },
     get playbackTtlSeconds() {
       return Number(process.env.VIDEO_PLAYBACK_TTL_SECONDS) || 2 * 60 * 60;
     },

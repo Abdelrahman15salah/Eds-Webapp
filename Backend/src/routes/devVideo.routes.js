@@ -14,6 +14,9 @@ router.use((req, res, next) => {
   next();
 });
 
+// A stand-in for the downloadable MP4 of a video.
+router.get("/download/:id", (req, res) => res.set({ "Content-Type": "video/mp4", "Content-Disposition": `attachment; filename="${req.params.id}.mp4"` }).send(Buffer.alloc(1024, 1)));
+
 router.options("/*path", (req, res) => res.set({ "Tus-Version": "1.0.0", "Tus-Extension": "creation" }).status(204).end());
 
 router.post("/", (req, res) => {

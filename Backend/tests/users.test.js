@@ -81,6 +81,14 @@ describe("GET /users", () => {
   it("treats search as literal text, not a regex", async () => {
     expect((await get("?search=.*")).body.data.users).toHaveLength(0);
   });
+
+  it("finds the owner of a watermark code", async () => {
+    const sara = await User.findOne({ email: "sara@example.com" });
+    const code = String(sara._id).slice(-6).toUpperCase();
+    const found = await get(`?search=EDS-${code}`);
+    expect(found.body.data.users.map((u) => u.email)).toEqual(["sara@example.com"]);
+    expect((await get(`?search=${code.toLowerCase()}`)).body.data.users).toHaveLength(1);
+  });
 });
 
 

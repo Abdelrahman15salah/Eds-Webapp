@@ -270,10 +270,11 @@ describe("secure access links", () => {
     const dl = await api("get", `/materials/${id}/access`, "sara");
     expect(dl.status).toBe(200);
     expect(dl.body.data).toMatchObject({ type: "file", fileName: "notes.pdf", mimeType: "application/pdf" });
-    expect(dl.body.data.url).toContain("disposition=attachment");
+    expect(dl.body.data.url).toBe(`/materials/${id}/download`); // students get a copy stamped with their mark
     expect(new Date(dl.body.data.expiresAt).getTime()).toBeGreaterThan(Date.now());
     expect(new Date(dl.body.data.expiresAt).getTime()).toBeLessThanOrEqual(Date.now() + 5 * 60 * 1000 + 1000);
-    expect((await api("get", `/materials/${id}/access?inline=true`, "sara")).body.data.url).toContain("disposition=inline");
+    expect((await api("get", `/materials/${id}/access?inline=true`, "sara")).body.data.url).toBe(`/materials/${id}/download?inline=true`);
+    expect((await api("get", `/materials/${id}/access`, "ivy")).body.data.url).toContain("disposition=attachment"); // staff get the original
 
     const doc = await makeFile({ body: { fileName: "slides.txt", mimeType: "text/plain", size: 5, allowDownload: true }, content: Buffer.from("hello"), publish: true });
     expect((await api("get", `/materials/${doc.body.data.material.id}/access?inline=true`, "ivy")).body.data.url).toContain("disposition=attachment"); // txt is neither pdf nor image
@@ -454,16 +455,15 @@ describe("view-only mode", () => {
     await grant(sara._id, mod.id);
     const access = await api("get", `/materials/${m.id}/access`, "sara");
     expect(access.status).toBe(200);
-    expect(access.body.data).toMatchObject({ type: "pages", pageCount: 3, watermark: { text: "Sara · sara@example.com" } });
+    expect(access.body.data).toMatchObject({ type: "pages", pageCount: 3, watermark: { text: expect.stringMatching(/^Sara.*EDS-[0-9A-F]{6}$/) } });
     expect(access.body.data.url).toBeUndefined();
     expect(JSON.stringify(access.body)).not.toMatch(/slides\.pdf|\.pdf/);
 
     const pages = await api("get", `/materials/${m.id}/pages`, "sara");
     expect(pages.status).toBe(200);
     expect(pages.body.data.pages.map((p) => p.n)).toEqual([1, 2, 3]);
-    expect(pages.body.data.pages[0].url).toContain("/pages/1.png");
-    expect(pages.body.data.pages[0].url).toContain("disposition=inline");
-    expect(pages.body.data.watermark.text).toContain("sara@example.com");
+    expect(pages.body.data.pages[0].url).toBe(`/materials/${m.id}/pages/1/image`);
+    expect(pages.body.data.watermark.text).not.toContain("sara@example.com");
     expect(JSON.stringify(pages.body)).not.toMatch(/\.pdf/);
     const part = await api("get", `/materials/${m.id}/pages?from=2&to=2`, "sara");
     expect(part.body.data.pages.map((p) => p.n)).toEqual([2]);
@@ -525,8 +525,10 @@ describe("view-only mode", () => {
     const txt = await api("post", `/modules/${mod.id}/materials`, "ivy", fileBody({ fileName: "a.txt", mimeType: "text/plain", size: 5, allowDownload: true }));
     expect((await api("patch", `/materials/${txt.body.data.material.id}`, "ivy", { allowDownload: false })).body.error.code).toBe("VIEW_ONLY_NEEDS_PDF");
     const vid = { title: "Vid", kind: "video", fileName: "a.mp4", mimeType: "video/mp4", size: MB };
-    expect((await api("post", `/modules/${mod.id}/materials`, "ivy", { ...vid, allowDownload: true })).body.error.code).toBe("VIDEO_NOT_DOWNLOADABLE");
-    expect((await api("post", `/modules/${mod.id}/materials`, "ivy", vid)).body.data.material.allowDownload).toBeUndefined();
+    const dv = await api("post", `/modules/${mod.id}/materials`, "ivy", { ...vid, allowDownload: true });
+    expect(dv.status).toBe(201);
+    expect(dv.body.data.material.allowDownload).toBe(true);
+    expect((await api("post", `/modules/${mod.id}/materials`, "ivy", vid)).body.data.material.allowDownload).toBe(false);
   });
 
   it("view-only images come as an inline link with a watermark; downloadable ones as a file", async () => {
@@ -534,7 +536,7 @@ describe("view-only mode", () => {
     await grant(sara._id, mod.id);
     const v = await api("get", `/materials/${img.body.data.material.id}/access`, "sara");
     expect(v.body.data).toMatchObject({ type: "image", watermark: { text: expect.stringContaining("Sara") } });
-    expect(v.body.data.url).toContain("disposition=inline");
+    expect(v.body.data.url).toBe(`/materials/${img.body.data.material.id}/image`);
   });
 
   it("videos always carry the student's watermark", async () => {
@@ -545,7 +547,7 @@ describe("view-only mode", () => {
     await api("patch", `/materials/${id}`, "ivy", { status: "published" });
     await grant(sara._id, mod.id);
     const a = await api("get", `/materials/${id}/access`, "sara");
-    expect(a.body.data.watermark.text).toBe("Sara · sara@example.com");
+    expect(a.body.data.watermark.text).toMatch(/^Sara.*EDS-[0-9A-F]{6}$/);
   });
 
   it("limits how fast one student can fetch viewing links", async () => {
@@ -576,5 +578,72 @@ describe("dashboard", () => {
     await api("post", `/modules/${mod.id}/materials`, "ivy", { title: "Vid", kind: "video", fileName: "a.mp4", mimeType: "video/mp4", size: MB });
     const d = (await api("get", "/admin/dashboard", "admin")).body.data.catalog;
     expect(d.materials).toMatchObject({ total: 2, video: 1, document: 1, image: 0, published: 1, draft: 1, archived: 0 });
+  });
+});
+
+describe("personal watermark and downloads", () => {
+  const real = makePdf(["Page one", "Page two"]);
+  const dlRaw = (path, who) => api("get", path, who).buffer(true).parse((res, cb) => { const c = []; res.on("data", (d) => c.push(d)); res.on("end", () => cb(null, Buffer.concat(c))); });
+  const pageBody = { fileName: "slides.pdf", size: real.length };
+
+  it("a student's page image is stamped, private and different from the stored one", async () => {
+    const m = (await makeFile({ body: pageBody, content: real, publish: true })).body.data.material;
+    await drainViewJobs();
+    await grant(sara._id, mod.id);
+    const res = await dlRaw(`/materials/${m.id}/pages/1/image`, "sara");
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/image\/png/);
+    expect(res.headers["cache-control"]).toContain("no-store");
+    const stored = fakeStorage.keys().find((k) => k.includes("/pages/"));
+    expect(res.body.equals(fakeStorage.get ? await fakeStorage.get(stored) : res.body)).toBe(false);
+    expect((await dlRaw(`/materials/${m.id}/pages/1/image`, "sam")).status).toBe(403);
+    expect((await dlRaw(`/materials/${m.id}/pages/9/image`, "sara")).status).toBe(404);
+  });
+
+  it("a downloadable PDF is stamped for students, original for staff; view-only is refused", async () => {
+    const m = (await makeFile({ body: { ...pageBody, allowDownload: true }, content: real, publish: true })).body.data.material;
+    await grant(sara._id, mod.id);
+    const stu = await dlRaw(`/materials/${m.id}/download`, "sara");
+    expect(stu.status).toBe(200);
+    expect(stu.headers["content-disposition"]).toContain("attachment");
+    expect(stu.body.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(stu.body.equals(real)).toBe(false);
+    const staff = await dlRaw(`/materials/${m.id}/download`, "ivy");
+    expect(staff.body.equals(real)).toBe(true);
+
+    await api("patch", `/materials/${m.id}`, "ivy", { allowDownload: false });
+    expect((await dlRaw(`/materials/${m.id}/download`, "sara")).body.toString()).toContain("DOWNLOAD_DISABLED");
+    expect((await dlRaw(`/materials/${m.id}/download`, "sam")).status).toBe(403);
+  });
+
+  it("images are stamped on view and on download", async () => {
+    const sharp = (await import("sharp")).default;
+    const png = await sharp({ create: { width: 400, height: 300, channels: 3, background: "#ffffff" } }).png().toBuffer();
+    const body = { fileName: "x.png", mimeType: "image/png", size: png.length };
+    const view = (await makeFile({ body, content: png, publish: true })).body.data.material;
+    await grant(sara._id, mod.id);
+    const v = await dlRaw(`/materials/${view.id}/image`, "sara");
+    expect(v.status).toBe(200);
+    expect(v.body.equals(png)).toBe(false);
+    const dl = (await makeFile({ body: { ...body, allowDownload: true }, content: png, publish: true })).body.data.material;
+    expect((await dlRaw(`/materials/${dl.id}/download`, "sara")).body.equals(png)).toBe(false);
+    expect((await dlRaw(`/materials/${dl.id}/image`, "ivy")).body.equals(png)).toBe(true);
+  });
+
+  it("videos give a download link only when the instructor allowed it", async () => {
+    const make = async (allowDownload) => {
+      const res = await api("post", `/modules/${mod.id}/materials`, "ivy", { title: "Vid", kind: "video", fileName: "a.mp4", mimeType: "video/mp4", size: MB, allowDownload });
+      const id = res.body.data.material.id;
+      fakeVideo.setStatus(res.body.data.upload.headers.VideoId, "ready");
+      await api("post", `/materials/${id}/complete`, "ivy");
+      await api("patch", `/materials/${id}`, "ivy", { status: "published" });
+      return id;
+    };
+    const closed = await make(false);
+    const open = await make(true);
+    await grant(sara._id, mod.id);
+    expect((await api("get", `/materials/${closed}/access`, "sara")).body.data.downloadUrl).toBeUndefined();
+    const a = await api("get", `/materials/${open}/access`, "sara");
+    expect(a.body.data.downloadUrl).toContain("download");
   });
 });

@@ -23,6 +23,9 @@ const viewLimiter = rateLimit({
 router.get("/:id", materials.getMaterial);
 router.get("/:id/access", viewLimiter, materials.getAccess); // how to view or download this material
 router.get("/:id/pages", viewLimiter, materials.getPages); // signed page images of a view-only PDF
+router.get("/:id/pages/:n/image", viewLimiter, materials.getPageImage); // one stamped page
+router.get("/:id/image", viewLimiter, materials.getImage); // a view-only image, stamped
+router.get("/:id/download", viewLimiter, materials.downloadFile); // a downloadable PDF or image, stamped
 router.patch("/:id", validateBody(updateMaterialSchema), materials.updateMaterial);
 router.post("/:id/upload-url", materials.reissueUpload);
 router.post("/:id/complete", materials.completeUpload);

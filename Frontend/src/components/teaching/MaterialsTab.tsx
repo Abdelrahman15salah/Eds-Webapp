@@ -38,7 +38,7 @@ export default function MaterialsTab({ moduleId }: { moduleId: string }) {
   const create = () => run(async () => {
     if (!file) throw new Error("Choose a file first.");
     const meta = { title: title.trim() || file.name, description: description.trim(), publish, file };
-    if (isVideo(file)) await addVideo(moduleId, meta, setPercent);
+    if (isVideo(file)) await addVideo(moduleId, { ...meta, allowDownload }, setPercent);
     else await addMaterial(moduleId, { ...meta, allowDownload }, setPercent);
     setAdding(false);
     setTitle("");
@@ -52,7 +52,7 @@ export default function MaterialsTab({ moduleId }: { moduleId: string }) {
   return (
     <div className="stack" style={{ gap: "1rem" }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <p className="hint">Students only see published materials that finished uploading. PDFs are shown view-only unless you allow downloads.</p>
+        <p className="hint">Students only see published materials that finished uploading. Every material is view-only by default. Students see a faint personal mark while viewing, and downloads you allow are stamped with it too (videos and Office files cannot be stamped).</p>
         {!adding ? <button type="button" className="btn btn-sm btn-primary" onClick={() => setAdding(true)}><Plus size={14} /> Add material</button> : null}
       </div>
       {problem ? <Alert>{problem}</Alert> : null}
@@ -67,7 +67,12 @@ export default function MaterialsTab({ moduleId }: { moduleId: string }) {
           </div>
           <label className="field" style={{ marginTop: "1rem" }}><span>Title</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} /></label>
           <label className="field"><span>Description (optional)</span><input className="input" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} /></label>
-          {file && isVideo(file) ? null : <label className="check" style={{ marginBottom: "0.6rem" }}><input type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Let students download the file</label>}
+          <div className="field"><span>Student access</span>
+            <div className="row" role="radiogroup" aria-label="Student access">
+              <label className="check"><input type="radio" name="access" checked={!allowDownload} onChange={() => setAllowDownload(false)} /> View only (recommended)</label>
+              <label className="check"><input type="radio" name="access" checked={allowDownload} onChange={() => setAllowDownload(true)} /> Allow download</label>
+            </div>
+          </div>
           <label className="check" style={{ marginBottom: "1rem" }}><input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} /> Publish right away</label>
           {busy && percent > 0 ? <div className="bar" style={{ marginBottom: "1rem" }}><i style={{ width: `${percent}%` }} /></div> : null}
           <div className="row">
@@ -101,7 +106,7 @@ export default function MaterialsTab({ moduleId }: { moduleId: string }) {
                   {!archived && m.uploadStatus === "ready" ? (
                     <button type="button" className="btn btn-sm" disabled={busy} onClick={() => patch(m.id, { status: m.status === "published" ? "draft" : "published" })}>{m.status === "published" ? "Unpublish" : "Publish"}</button>
                   ) : null}
-                  {m.kind !== "video" && !archived ? (
+                  {!archived ? (
                     <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={() => patch(m.id, { allowDownload: !m.allowDownload })}>{m.allowDownload ? "Make view-only" : "Allow download"}</button>
                   ) : null}
                   <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={() => run(() => api.post(`/materials/${m.id}/${archived ? "restore" : "archive"}`))}>{archived ? "Restore" : "Remove"}</button>

@@ -176,7 +176,7 @@ describe("Academy end to end (cookies + CSRF)", () => {
     expect(list.body.data.materials.map((m) => m.title).sort()).toEqual(["Handout", "Lecture", "Slides"]);
 
     const view = await sara.get(`/materials/${S.pdfId}/access`);
-    expect(view.body.data).toMatchObject({ type: "pages", pageCount: 3, watermark: { text: "Sara Student · sara@x.com" } });
+    expect(view.body.data).toMatchObject({ type: "pages", pageCount: 3, watermark: { text: expect.stringMatching(/^Sara S.*EDS-[0-9A-F]{6}$/) } });
     expect(view.body.data.url).toBeUndefined();
     const pages = await sara.get(`/materials/${S.pdfId}/pages`);
     expect(pages.body.data.pages).toHaveLength(3);
@@ -188,7 +188,7 @@ describe("Academy end to end (cookies + CSRF)", () => {
 
     const vid = await sara.get(`/materials/${S.videoId}/access`);
     expect(vid.body.data.type).toBe("video");
-    expect(vid.body.data.watermark.text).toContain("sara@x.com");
+    expect(vid.body.data.watermark.text).toMatch(/EDS-[0-9A-F]{6}$/);
 
     expect((await sara.get(`/modules/${S.m2.id}/materials`)).status).toBe(403);
     expect((await sara.get(`/materials/${S.pdf2Id}/access`)).status).toBe(403);

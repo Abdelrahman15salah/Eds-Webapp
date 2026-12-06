@@ -37,8 +37,10 @@
     "mongoose": "^9.12.2",
     "morgan": "^1.12.1",
     "nodemailer": "^10.6.1",
+    "pdf-lib": "^1.17.1",
     "pdf-to-img": "^7.0.2",
     "pdfkit": "^0.21.0",
+    "sharp": "^0.35.6",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"
   },

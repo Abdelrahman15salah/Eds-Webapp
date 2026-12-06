@@ -31,6 +31,14 @@ export const fakeVideo = {
     return { embedUrl: `https://fake-video.local/embed/${videoId}?token=fake&expires=${expires}`, expiresAt: new Date(expires * 1000) };
   },
 
+  supportsDownload: () => true,
+
+  async createDownload({ videoId, expiresIn }) {
+    const expires = Math.floor(Date.now() / 1000) + expiresIn;
+    const base = process.env.FAKE_STORAGE_BASE !== undefined ? "/fake-video/tusupload/download" : "https://fake-video.local/download";
+    return { url: `${base}/${videoId}`, expiresAt: new Date(expires * 1000) };
+  },
+
   async remove(videoId) {
     videos.delete(videoId);
   },

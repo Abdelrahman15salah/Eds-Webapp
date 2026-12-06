@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Download, ExternalLink, ShieldAlert } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, ExternalLink, Maximize2, ShieldAlert } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { Material } from "@/lib/academy";
 import { Alert, Spinner } from "../ui";
@@ -11,20 +11,22 @@ type Access =
   | { type: "file"; url: string; fileName: string; watermark?: { text: string } }
   | { type: "image"; url: string; watermark?: { text: string } }
   | { type: "pages"; pageCount: number; watermark?: { text: string } }
-  | { type: "video"; embedUrl: string; watermark?: { text: string } };
+  | { type: "video"; embedUrl: string; downloadUrl?: string; watermark?: { text: string } };
 type Page = { n: number; url: string };
 
-// A faint, repeated tile of the student's name and email. It sits over everything they view, so a photo of the screen can be traced.
+// Images and PDF pages arrive already stamped by the server. Video cannot be stamped, so it gets a very faint tile over the player.
 const tile = (text: string) => {
   const safe = text.replace(/[<>&"']/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="120" font-family="Arial" font-size="17" font-weight="700" fill="#808080" fill-opacity="0.3" transform="rotate(-24 180 100)">${safe}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="120" font-family="Arial" font-size="17" font-weight="700" fill="#808080" fill-opacity="0.12" transform="rotate(-24 180 100)">${safe}</text></svg>`;
   return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
 };
 
 function Marked({ text, children }: { text?: string; children: React.ReactNode }) {
   const style = useMemo(() => (text ? { backgroundImage: tile(text) } : undefined), [text]);
+  const box = useRef<HTMLDivElement>(null);
   return (
-    <div className="marked">
+    <div className="marked" ref={box}>
+      <button type="button" className="btn btn-icon btn-ghost fs-btn" aria-label="Full screen" onClick={() => box.current?.requestFullscreen?.()}><Maximize2 size={15} /></button>
       {children}
       {text ? <div className="wm" style={style} aria-hidden="true" /> : null}
     </div>
@@ -102,21 +104,28 @@ export default function MaterialViewer({ material, onClose }: { material: Materi
             </div>
           </div>
         ) : access.type === "image" ? (
-          <Marked text={wm}><img src={access.url} alt={material.title} draggable={false} className="material-img" /></Marked>
+          <div className="marked"><img src={access.url} alt={material.title} draggable={false} className="material-img" /></div>
         ) : access.type === "video" ? (
-          <Marked text={wm}>
-            <div className="video-box">
-              <iframe src={access.embedUrl} title={material.title} allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-            </div>
-          </Marked>
+          <>
+            <Marked text={wm}>
+              <div className="video-box">
+                <iframe src={access.embedUrl} title={material.title} allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" />
+              </div>
+            </Marked>
+            {access.downloadUrl ? (
+              <div className="row" style={{ marginTop: "0.8rem" }}>
+                <a className="btn" href={access.downloadUrl} download><Download size={15} /> Download video</a>
+              </div>
+            ) : null}
+          </>
         ) : (
           <div className="stack" style={{ gap: "1rem" }}>
             <p className="hint"><ShieldAlert size={13} style={{ display: "inline", verticalAlign: "-2px" }} /> This document is view-only. {total} page{total === 1 ? "" : "s"}.</p>
             {pages.map((p) => (
-              <Marked key={p.n} text={wm}>
+              <div className="marked" key={p.n}>
                 <img src={p.url} alt={`Page ${p.n} of ${total}`} draggable={false} className="material-img" loading="lazy" />
                 <span className="page-n">{p.n} / {total}</span>
-              </Marked>
+              </div>
             ))}
             {pages.length < total ? (
               <button type="button" className="btn" disabled={more} onClick={loadMore}>{more ? "Loading…" : `Load more pages (${total - pages.length} left)`}</button>

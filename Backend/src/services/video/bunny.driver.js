@@ -60,6 +60,19 @@ export const bunnyVideo = {
     };
   },
 
+  // Downloads use the library's MP4 Fallback files through the pull zone, signed with the pull zone's own Token Authentication key.
+  supportsDownload() {
+    return Boolean(config.video.cdnHostname && config.video.cdnTokenKey);
+  },
+
+  async createDownload({ videoId, expiresIn }) {
+    const expires = Math.floor(Date.now() / 1000) + expiresIn;
+    const path = `/${videoId}/${config.video.downloadFile}`;
+    // Token Authentication: base64url(SHA256(key + path + expires)), no padding.
+    const token = crypto.createHash("sha256").update(`${config.video.cdnTokenKey}${path}${expires}`).digest("base64url");
+    return { url: `https://${config.video.cdnHostname}${path}?token=${token}&expires=${expires}`, expiresAt: new Date(expires * 1000) };
+  },
+
   async remove(videoId) {
     await call("DELETE", `/videos/${videoId}`);
   },

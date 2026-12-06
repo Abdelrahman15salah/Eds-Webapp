@@ -9,6 +9,7 @@ import { loadModuleFor } from "../services/catalog.service.js";
 import { auditChange, recordAudit, snapshot } from "../services/audit.service.js";
 import { getStorage } from "../services/storage/index.js";
 import { getVideoHost } from "../services/video/index.js";
+import { markText, stampImage, stampPdf, watermarkFor } from "../services/watermark.service.js";
 import { ensurePageView, needsPageView, pageKey } from "../services/pdfView.service.js";
 import {
   MATERIALS_PER_MODULE,
@@ -28,7 +29,6 @@ import {
 
 const AUDIT_FIELDS = ["title", "description", "status", "order", "kind", "allowDownload"];
 
-const watermarkFor = (user) => ({ text: `${user.userName} · ${user.email}` });
 
 const loadWithRights = async (user, id) => {
   const material = await loadMaterial(objectId.parse(id));
@@ -60,7 +60,7 @@ export const createMaterial = async (req, res) => {
   const { title, description, kind, fileName, mimeType, size, status } = req.body;
   const spec = resolveUpload({ kind: kind === "video" ? "video" : "file", fileName, mimeType, size });
   assertViewable({ kind: spec.kind, ext: spec.ext, allowDownload: Boolean(req.body.allowDownload) });
-  const allowDownload = spec.kind === "video" ? false : Boolean(req.body.allowDownload);
+  const allowDownload = Boolean(req.body.allowDownload);
   if ((await Material.countDocuments({ module: mod._id })) >= MATERIALS_PER_MODULE) {
     throw badRequest(`A module can hold at most ${MATERIALS_PER_MODULE} materials`, "TOO_MANY_MATERIALS");
   }
@@ -205,7 +205,9 @@ export const getAccess = async (req, res) => {
     await refreshVideo(material);
     if (material.video.status !== "ready") throw conflict("The video is still being processed", "VIDEO_PROCESSING");
     const p = await getVideoHost().createPlayback({ videoId: material.video.videoId, expiresIn: config.video.playbackTtlSeconds });
-    return send({ type: "video", embedUrl: p.embedUrl, expiresAt: p.expiresAt });
+    // A downloadable video also gets a short-lived file link. A downloaded video cannot carry the personal mark.
+    const download = material.allowDownload ? await getVideoHost().createDownload({ videoId: material.video.videoId, expiresIn: config.video.playbackTtlSeconds }) : null;
+    return send({ type: "video", embedUrl: p.embedUrl, expiresAt: p.expiresAt, ...(download ? { downloadUrl: download.url } : {}) });
   }
 
   const ttl = config.storage.downloadUrlTtlSeconds;
@@ -216,13 +218,14 @@ export const getAccess = async (req, res) => {
   if (rights.manage || material.allowDownload) {
     // Only images and PDFs may open in the browser; everything else downloads.
     const canInline = Boolean(inline) && (material.kind === "image" || material.file.ext === "pdf");
-    const url = await link({ inline: canInline });
+    // Students get PDFs and images through the server, which adds their personal mark. Staff and other file types get a signed link.
+    const url = !rights.manage && isStampable(material) ? `/materials/${material._id}/download${canInline ? "?inline=true" : ""}` : await link({ inline: canInline });
     return send({ type: "file", url, expiresAt, fileName: material.file.originalName, mimeType: material.file.mimeType, size: material.file.size });
   }
 
   // View-only for students from here on
   if (material.kind === "image") {
-    return send({ type: "image", url: await link({ inline: true }), expiresAt, mimeType: material.file.mimeType });
+    return send({ type: "image", url: `/materials/${material._id}/image`, expiresAt, mimeType: material.file.mimeType });
   }
   if (needsPageView(material)) {
     await ensurePageView(material);
@@ -253,15 +256,73 @@ export const getPages = async (req, res) => {
   const last = Math.min(to ?? from + PAGES_PER_CALL - 1, from + PAGES_PER_CALL - 1, count);
   if (from > count) throw badRequest(`This document has ${count} pages`, "PAGE_OUT_OF_RANGE");
   const ttl = config.storage.downloadUrlTtlSeconds;
-  const storage = getStorage();
   const pages = [];
   for (let n = from; n <= last; n++) {
-    pages.push({ n, url: await storage.createDownloadUrl({ key: pageKey(material, n), fileName: `page-${n}.png`, contentType: "image/png", inline: true, expiresIn: ttl }) });
+    pages.push({ n, url: `/materials/${material._id}/pages/${n}/image` });
   }
   res.json({
     success: true,
     data: { pageCount: count, pages, expiresAt: new Date(Date.now() + ttl * 1000), ...(rights.manage ? {} : { watermark: watermarkFor(req.user) }) },
   });
+};
+
+// ---- Files that carry the student's personal mark: the server stamps them on the way out. ----
+
+const isStampable = (m) => m.kind === "image" || (m.kind === "document" && m.file?.ext === "pdf");
+
+const sendFile = (res, buffer, type, fileName, inline) => {
+  res.set({
+    "Content-Type": type,
+    "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.send(buffer);
+};
+
+const loadForViewing = async (req) => {
+  const { material, rights } = await loadWithRights(req.user, req.params.id);
+  assertView(rights);
+  if (!rights.manage && !studentVisible(material)) throw new AppError(404, "MATERIAL_NOT_FOUND", "Material not found");
+  if (material.uploadStatus !== "ready") throw conflict("This upload is not verified yet", "UPLOAD_NOT_READY");
+  return { material, rights };
+};
+
+// One page of a view-only PDF, stamped for this student.
+export const getPageImage = async (req, res) => {
+  const n = z.coerce.number().int().min(1).parse(req.params.n);
+  const { material, rights } = await loadForViewing(req);
+  if (material.kind !== "document" || material.file?.ext !== "pdf" || material.view?.status !== "ready" || n > material.view.pageCount) {
+    throw new AppError(404, "PAGE_NOT_FOUND", "Page not found");
+  }
+  const png = await getStorage().get(pageKey(material, n));
+  if (!png) throw new AppError(404, "PAGE_NOT_FOUND", "Page not found");
+  sendFile(res, rights.manage ? png : await stampImage(png, markText(req.user)), "image/png", `page-${n}.png`, true);
+};
+
+// A view-only image, stamped for this student.
+export const getImage = async (req, res) => {
+  const { material, rights } = await loadForViewing(req);
+  if (material.kind !== "image") throw new AppError(404, "MATERIAL_NOT_FOUND", "Material not found");
+  const original = await getStorage().get(material.file.key);
+  if (!original) throw new AppError(404, "FILE_NOT_FOUND", "File not found");
+  sendFile(res, rights.manage ? original : await stampImage(original, markText(req.user)), material.file.mimeType, material.file.originalName, true);
+};
+
+// A downloadable PDF or image, stamped for this student (staff get the original).
+export const downloadFile = async (req, res) => {
+  const { inline } = accessQuery.parse(req.query);
+  const { material, rights } = await loadForViewing(req);
+  if (!rights.manage && !material.allowDownload) throw forbidden("Downloading is not allowed for this material", "DOWNLOAD_DISABLED");
+  if (material.kind === "video" || !material.file?.key) throw badRequest("This material has no file to download", "NO_FILE");
+  const original = await getStorage().get(material.file.key);
+  if (!original) throw new AppError(404, "FILE_NOT_FOUND", "File not found");
+  let out = original;
+  if (!rights.manage && isStampable(material)) {
+    const text = markText(req.user);
+    out = material.kind === "image" ? await stampImage(original, text) : await stampPdf(original, text);
+  }
+  sendFile(res, out, material.file.mimeType, material.file.originalName, Boolean(inline));
 };
 
 const setArchived = (archive) => async (req, res) => {

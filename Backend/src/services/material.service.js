@@ -47,7 +47,7 @@ export const publicMaterial = (m) => ({
   order: m.order,
   uploadStatus: m.uploadStatus,
   ...(m.kind === "video"
-    ? { video: { status: m.video?.status ?? "pending", durationSec: m.video?.durationSec ?? 0 } }
+    ? { allowDownload: Boolean(m.allowDownload), video: { status: m.video?.status ?? "pending", durationSec: m.video?.durationSec ?? 0 } }
     : {
         allowDownload: Boolean(m.allowDownload),
         file: { originalName: m.file?.originalName, mimeType: m.file?.mimeType, size: m.file?.size },
@@ -130,8 +130,8 @@ export const removeStoredAsset = async (m) => {
 
 // Word/PowerPoint/Excel/text cannot be shown without downloading, so they must be explicitly downloadable.
 export const assertViewable = ({ kind, ext, allowDownload }) => {
-  if (kind === "video" && allowDownload) {
-    throw new AppError(400, "VIDEO_NOT_DOWNLOADABLE", "Videos are always stream-only");
+  if (kind === "video" && allowDownload && !getVideoHost().supportsDownload()) {
+    throw new AppError(400, "VIDEO_DOWNLOAD_NOT_SET_UP", "Downloadable videos are not set up on the video host yet (see STORAGE.md)");
   }
   if (kind === "document" && ext !== "pdf" && !allowDownload) {
     throw new AppError(

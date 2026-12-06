@@ -74,13 +74,14 @@ export async function addMaterial(moduleId: string, input: { title: string; desc
 type TusInfo = { endpoint: string; headers: Record<string, string> };
 
 // Videos go to the video host in small resumable pieces (TUS), so a dropped connection continues where it stopped.
-export async function addVideo(moduleId: string, input: { title: string; description: string; publish: boolean; file: File }, onProgress?: (p: number) => void) {
+export async function addVideo(moduleId: string, input: { title: string; description: string; publish: boolean; allowDownload?: boolean; file: File }, onProgress?: (p: number) => void) {
   const { file } = input;
   const made = await api.post<{ material: { id: string }; upload: TusInfo }>(`/modules/${moduleId}/materials`, {
     title: input.title,
     ...(input.description ? { description: input.description } : {}),
     kind: "video",
     status: input.publish ? "published" : "draft",
+    allowDownload: Boolean(input.allowDownload),
     fileName: file.name,
     mimeType: file.type || "video/mp4",
     size: file.size,

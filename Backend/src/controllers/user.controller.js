@@ -19,6 +19,9 @@ export const listUsers = async (req, res) => {
   if (search) {
     const rx = new RegExp(escapeRegex(search), "i");
     filter.$or = [{ userName: rx }, { email: rx }];
+    // A watermark code (EDS-4F7K9A) is the last six characters of the user id, so a leaked file can be traced back.
+    const code = /^(?:EDS-)?([0-9a-f]{6})$/i.exec(search);
+    if (code) filter.$or.push({ $expr: { $regexMatch: { input: { $toString: "$_id" }, regex: `${code[1]}$`, options: "i" } } });
   }
 
   const [users, total] = await Promise.all([

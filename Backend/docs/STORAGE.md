@@ -30,13 +30,13 @@ Every material is **view-only for students by default**.
 - **Videos:** students get only a signed player link, never the video file. Playback uses Bunny token authentication.
 - **PDFs:** when a PDF is verified, the server turns each page into an image in the background (up to 300 pages). Students receive only those page images through `GET /materials/:id/pages`, in groups of up to 50. They never receive the PDF file or a download link.
 - **Images:** students get an inline link, with no download button offered.
-- **Watermark:** every student response includes `watermark.text` (their name and email). The frontend must draw it faintly over each page, image and video. This is what makes a leaked copy traceable.
+- **Watermark:** every student response includes `watermark.text` (first name, last initial and a short code, no email). Images and PDF pages are stamped on the server per request; videos get a faint overlay in the player. See `docs/WATERMARK.md`.
 - **Allow download:** an instructor or SuperAdmin can set `allowDownload: true` on a document or image, for example for a handout. Students then get a normal download link. Videos can never be downloadable.
 - **Word, PowerPoint, Excel and text files** cannot be shown without downloading, so they must be created with `allowDownload: true`. To keep slides view-only, export them to PDF first.
 - **Staff** (SuperAdmin and the assigned instructor) can always download the original and see no watermark.
 - **Rate limit:** one signed-in user can make at most 300 access/page requests per 10 minutes (`MATERIAL_VIEW_RATE_LIMIT_MAX`), which slows anyone trying to scrape a whole course.
 
-What this cannot stop: screenshots, phone photos of the screen, and screen recording. A determined person can also read the page images from the browser's network tab, and the frontend watermark can be removed by someone who edits the page. Burning the watermark into the images on the server would be harder to remove, but it costs more CPU and bandwidth, so it is not built yet.
+What this cannot stop: screenshots, phone photos of the screen, and screen recording. The mark is burned into images and pages on the server, so it survives them, but it is faint on purpose and a determined person can still blur it. Downloaded videos and Office files carry no mark.
 
 If a PDF cannot be converted (damaged, password-protected, or over 300 pages), its view status becomes `failed`, students see `VIEW_FAILED`, and the instructor can re-upload it or call `complete` again to retry.
 
